@@ -13,11 +13,12 @@ Fetch the full results of a completed Raidbots simulation. The `reportId` comes 
 **Notes:**
 - Only works for completed simulations
 - Reports expire after some time (typically ~30 days)
+- Expired or nonexistent report IDs return **HTTP 403 (`AccessDenied`)** — not 404
 - Very large reports may be truncated
 
 ### Script usage
 ```bash
-./scripts/raidbots.sh report <report-id>
+.claude/skills/sim/scripts/raidbots.sh report <report-id>
 ```
 
 ---
@@ -46,9 +47,9 @@ Fetch static game data used by Raidbots for item resolution, talent trees, and i
 
 ### Script usage
 ```bash
-./scripts/raidbots.sh static item-names
-./scripts/raidbots.sh static instances
-./scripts/raidbots.sh static talents
+.claude/skills/sim/scripts/raidbots.sh static item-names
+.claude/skills/sim/scripts/raidbots.sh static instances
+.claude/skills/sim/scripts/raidbots.sh static talents
 ```
 
 ### Common use cases

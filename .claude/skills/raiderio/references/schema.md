@@ -16,29 +16,35 @@ Always use `11` when calling `mythic-plus/static-data` for Midnight content.
 
 ## Current Season
 
-- **Season slug**: `season-mn-1`
-- **Season name**: MN Season 1 (Midnight Season 1)
-- **Short name**: MN1
+- **Season slug**: `season-mn-2`
+- **Season name**: MN Season 2 (Midnight Season 2)
+- **Short name**: MN2
 - **Expansion ID**: 11
-- **Blizzard season ID**: 16
-- **Season start**: 2026-03-24 (US), 2026-03-25 (EU/TW/KR/CN)
+- **Blizzard season ID**: 18
+- **Season start**: 2026-08-18 (US), 2026-08-19 (EU/TW/KR/CN)
+- **Current raid**: The Venomous Abyss (slug: `the-venomous-abyss`, 10 bosses)
 
 ---
 
-## M+ Dungeons (MN Season 1)
+Canonical MN2 table (verified live 2026-12-14). On season turnover re-derive via `mythic-plus/static-data expansion_id=11` (`is_main_season` marks the active season) instead of trusting a copied table. Use the `slug` value for the `dungeon` parameter in `/mythic-plus/runs`.
+
+## M+ Dungeons (MN Season 2)
 
 | Dungeon | Slug | Short | Timer | RIO ID | CM ID |
 |---------|------|-------|-------|--------|-------|
-| Algeth'ar Academy | `algethar-academy` | AA | 29m 00s | 14032 | 402 |
-| Magisters' Terrace | `magisters-terrace` | MT | 34m 00s | 15829 | 558 |
-| Maisara Caverns | `maisara-caverns` | MC | 33m 00s | 16395 | 560 |
-| Nexus-Point Xenas | `nexuspoint-xenas` | NPX | 30m 00s | 16573 | 559 |
-| Pit of Saron | `pit-of-saron` | POS | 30m 00s | 4813 | 556 |
-| Seat of the Triumvirate | `seat-of-the-triumvirate` | SEAT | 35m 00s | 8910 | 239 |
-| Skyreach | `skyreach` | SR | 28m 00s | 6988 | 161 |
-| Windrunner Spire | `windrunner-spire` | WS | 33m 00s | 15808 | 557 |
+| Altar of Fangs | `altar-of-fangs` | AOF | 30m 00s (`1800s`) | 16865 | 588 |
+| Den of Nalorakk | `den-of-nalorakk` | DON | 32m 00s (`1920s`) | 16368 | 586 |
+| Kings' Rest | `kings-rest` | KR | 33m 00s (`1980s`) | 9526 | 249 |
+| Murder Row | `murder-row` | MR | 34m 00s (`2040s`) | 16091 | 587 |
+| Ruby Life Pools | `ruby-life-pools` | RLP | 28m 00s (`1680s`) | 14063 | 399 |
+| Temple of Sethraliss | `temple-of-sethraliss` | TOS | 32m 00s (`1920s`) | 9527 | 250 |
+| The Blinding Vale | `the-blinding-vale` | BV | 30m 00s (`1800s`) | 16359 | 584 |
+| Voidscar Arena | `voidscar-arena` | VSA | 30m 00s (`1800s`) | 16425 | 585 |
 
-Use the `slug` value for the `dungeon` parameter in `/mythic-plus/runs`.
+### Historical MN1 (previous season, reference only)
+- MN1 slug `season-mn-1`, `blizzard_season_id: 17` (not 16).
+- Algeth'ar Academy (AA): 31m 00s (`1860s`). Seat of the Triumvirate (SEAT): 34m 00s (`2040s`).
+- Previous raid slug was retired when S2 landed (old slug returns HTTP 400) — always use `the-venomous-abyss` for the current tier.
 
 ---
 
@@ -76,7 +82,7 @@ Returned when `fields` includes `mythic_plus_scores_by_season:current`.
 {
   "mythic_plus_scores_by_season": [
     {
-      "season": "season-mn-1",
+      "season": "season-mn-2",
       "scores": {
         "all": 2845.3,
         "dps": 2845.3,
@@ -112,21 +118,21 @@ All three fields return arrays of run objects with the same shape.
 {
   "mythic_plus_best_runs": [
     {
-      "dungeon": "Skyreach",
-      "short_name": "SR",
+      "dungeon": "Ruby Life Pools",
+      "short_name": "RLP",
       "mythic_level": 15,
       "completed_at": "2026-03-20T22:15:00.000Z",
       "clear_time_ms": 1523000,
       "par_time_ms": 1680000,
       "num_keystone_upgrades": 2,
-      "map_challenge_mode_id": 161,
-      "zone_id": 6988,
+      "map_challenge_mode_id": 399,
+      "zone_id": 14063,
       "score": 185.5,
       "affixes": [
         { "id": 10, "name": "Fortified", "description": "...", "icon": "ability_toughness", "wowhead_url": "..." },
         { "id": 9, "name": "Tyrannical", "description": "...", "icon": "...", "wowhead_url": "..." }
       ],
-      "url": "https://raider.io/mythic-plus-runs/season-mn-1/..."
+      "url": "https://raider.io/mythic-plus-runs/season-mn-2/..."
     }
   ]
 }
@@ -226,10 +232,10 @@ Key points:
 ```json
 {
   "raid_progression": {
-    "vsldr-mqd": {
-      "summary": "5/9 H",
-      "total_bosses": 9,
-      "normal_bosses_killed": 9,
+    "the-venomous-abyss": {
+      "summary": "5/10 H",
+      "total_bosses": 10,
+      "normal_bosses_killed": 10,
       "heroic_bosses_killed": 5,
       "mythic_bosses_killed": 0
     }
@@ -238,8 +244,8 @@ Key points:
 ```
 
 Key points:
-- Keyed by raid slug (e.g. `vsldr-mqd`).
-- `summary` is a human-readable string like `5/9 H` or `9/9 M`.
+- Keyed by raid slug (e.g. `the-venomous-abyss`).
+- `summary` is a human-readable string like `5/10 H` or `10/10 M`.
 
 ### Guild Profile
 
@@ -253,19 +259,19 @@ Returned by `GET /guilds/profile`.
   "realm": "Illidan",
   "profile_url": "https://raider.io/guilds/us/illidan/Blood+Legion",
   "raid_rankings": {
-    "vsldr-mqd": {
+    "the-venomous-abyss": {
       "normal": { "world": 1234, "region": 567, "realm": 12 },
       "heroic": { "world": 456, "region": 234, "realm": 5 },
       "mythic": { "world": 89, "region": 45, "realm": 1 }
     }
   },
   "raid_progression": {
-    "vsldr-mqd": {
-      "summary": "9/9 M",
-      "total_bosses": 9,
-      "normal_bosses_killed": 9,
-      "heroic_bosses_killed": 9,
-      "mythic_bosses_killed": 9
+    "the-venomous-abyss": {
+      "summary": "10/10 M",
+      "total_bosses": 10,
+      "normal_bosses_killed": 10,
+      "heroic_bosses_killed": 10,
+      "mythic_bosses_killed": 10
     }
   }
 }
@@ -311,7 +317,7 @@ Returned by `GET /raiding/raid-rankings`.
 
 Raider.IO assigns a color to every M+ score on a continuous gradient. The exact score-to-color mapping varies per season and is returned by the `/mythic-plus/score-tiers` endpoint.
 
-General color bands (approximate ranges, based on TWW Season 3 as reference -- MN Season 1 ranges will shift):
+General color bands (approximate ranges, based on TWW Season 3 as reference -- MN Season 2 ranges will shift):
 
 | Color | Approximate Score Range | Hex Example |
 |-------|------------------------|-------------|
@@ -351,6 +357,7 @@ Fixed score targets (do not change per season):
 
 | Achievement | Score | Key |
 |-------------|-------|-----|
+| Keystone Myth | 3600 | `keystoneMyth` (added in live MN2 cutoffs) |
 | Keystone Legend | 3000 | `keystoneLegend` |
 | Keystone Hero | 2500 | `keystoneHero` |
 | Keystone Master | 2000 | `keystoneMaster` |
@@ -359,14 +366,18 @@ Fixed score targets (do not change per season):
 
 ### All-Timed Score Targets
 
-The response also includes `allTimed{N}` entries (e.g. `allTimed15`, `allTimed20`) showing the score you would earn by timing all 8 dungeons at key level N. Examples from MN Season 1:
+The response also includes `allTimed{N}` entries (e.g. `allTimed15`, `allTimed20`) showing the score you would earn by timing all 8 dungeons at key level N. MN Season 2 values:
 
 | All Timed Level | Score |
 |-----------------|-------|
 | +2 | 1240 |
 | +5 | 1720 |
+| +7 | 2080 |
+| +8 | 2200 |
+| +9 | 2320 |
 | +10 | 2560 |
 | +12 | 2920 |
+| +13 | 3040 |
 | +15 | 3280 |
 | +17 | 3520 |
 | +20 | 3880 |

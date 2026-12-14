@@ -10,10 +10,10 @@ Analyze a WarcraftLogs raid report and produce actionable improvement feedback f
 ## Dependencies
 
 Before starting, verify access to:
-- `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh` — API query execution
-- `${CLAUDE_SKILL_DIR}/../warcraftlogs/references/queries.md` — query templates
-- Read `<skill-path>/references/analysis-guide.md` — analytical framework
-- Read `<skill-path>/references/resource-sources.md` — resource discovery strategy
+- `.claude/skills/warcraftlogs/scripts/wcl.sh` — API query execution (or `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh` in Claude Code)
+- `.claude/skills/warcraftlogs/references/queries.md` — query templates
+- Read `.claude/skills/raid-review/references/analysis-guide.md` — analytical framework
+- Read `.claude/skills/raid-review/references/resource-sources.md` — resource discovery strategy
 
 ## Pipeline
 
@@ -27,10 +27,10 @@ If no URL is provided, ask the user for one.
 
 ### Step 2: Check Rate Limit
 
-Run query template #14 (rate limit check) via `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh`:
+Run query template #14 (rate limit check) via `.claude/skills/warcraftlogs/scripts/wcl.sh`:
 
 ```
-${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }'
+.claude/skills/warcraftlogs/scripts/wcl.sh '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn currentRequest databaseLimitPerHour databasePointsSpentThisHour userHasRemainingPoints userPointsResetIn } }'
 ```
 
 Estimate the query budget for this report: 1 rate limit check + 1 overview + N combined death/damage queries + K rankings queries (kills only). For a 15-fight report with 8 kills, that's ~25 queries. Compare this estimate against remaining API points. If insufficient, warn the user and suggest waiting or prioritizing wipe fights only.
@@ -71,7 +71,7 @@ Run a combined query for report overview + master data (saves API points):
 }
 ```
 
-Execute via: `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh '<query>'`
+Execute via: `.claude/skills/warcraftlogs/scripts/wcl.sh '<query>'`
 
 From the response, build:
 - **Player roster:** name, spec (subType), ID mapping
@@ -86,7 +86,7 @@ Handle errors:
 
 For each boss encounter (prioritize wipes first, then messy kills, then clean kills last).
 
-**Multiple kills of the same boss:** A report may contain re-kills (e.g., Normal then Heroic, or re-clears). Analyze each fight separately — they may be different difficulties. Group them in the boss summary output (e.g., "Crown of the Cosmos (Normal) — Kill (4:23)" and "Crown of the Cosmos (Heroic) — 3 wipes").
+**Multiple kills of the same boss:** A report may contain re-kills (e.g., Normal then Heroic, or re-clears). Analyze each fight separately — they may be different difficulties. Group them in the boss summary output (e.g., "Nek'zali the Soulcoiler (Normal) — Kill (4:23)" and "Nek'zali the Soulcoiler (Heroic) — 3 wipes").
 
 **4a. Deaths query** — query template #6:
 ```graphql
@@ -158,9 +158,9 @@ Apply underperformance flag logic from `references/analysis-guide.md`:
 
 ### Step 6: Discover Resources
 
-For each unique mechanic problem identified (e.g., "Shadow Orb damage on Crown of the Cosmos"):
-1. Read `<skill-path>/references/resource-sources.md` for search strategy
-2. Use the WebSearch tool with the query patterns described there
+For each unique mechanic problem identified (e.g., avoidable damage from a named mechanic on Kith'ix):
+1. Read `.claude/skills/raid-review/references/resource-sources.md` for search strategy
+2. Use `WebSearch` or your agent's web search tool with the query patterns described there
 3. Pick 1-2 best resources per mechanic (prefer visual content)
 4. If no specific resource found, fall back to general boss guide
 
@@ -238,6 +238,6 @@ Keep to 2-3 action items max per player. Tone: constructive, action-oriented, re
 - **Null report:** "This log appears to be private or the URL may be incorrect. Check that the report is set to public or unlisted on WarcraftLogs."
 - **No encounters:** "This report doesn't contain any boss encounters — it may be a trash-only or M+ log."
 - **API rate limit exceeded:** "Rate limit reached. [X] points remaining, resets in [Y] minutes. Try again after the reset."
-- **Token/credential error:** "WarcraftLogs API credentials not found. Check that WCL_CLIENT_ID and WCL_CLIENT_SECRET are set in ${CLAUDE_SKILL_DIR}/../warcraftlogs/.env"
+- **Token/credential error:** "WarcraftLogs API credentials not found. Check that WCL_CLIENT_ID and WCL_CLIENT_SECRET are set in .claude/skills/warcraftlogs/.env"
 - **Partial data:** If some queries fail, analyze what you can and note what was skipped.
 - **Partial raids:** If the report contains fewer bosses than a full clear, analyze what's there without commenting on missing bosses. The logger may have joined late, crashed, or the raid may have been split across reports.

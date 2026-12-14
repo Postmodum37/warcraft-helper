@@ -20,17 +20,11 @@ Base URL: `https://www.archon.gg/wow`
 
 Difficulties: `normal`, `heroic`, `mythic`
 
-Boss slugs (VS / DR / MQD):
-- `all-bosses` — aggregate across all bosses
-- `imperator` — Imperator Averzian
-- `vorasius` — Vorasius
-- `salhadaar` — Fallen-King Salhadaar
-- `vaelgor` — Vaelgor & Ezzorak
-- `vanguard` — Lightblinded Vanguard
-- `crown` — Crown of the Cosmos
-- `chimaerus` — Chimaerus the Undreamt God
-- `beloren` — Belo'ren Child of Al'ar
-- `midnight-falls` — Midnight Falls
+Boss slugs (The Venomous Abyss, Midnight Season 2 — 10 bosses: Nek'zali the Soulcoiler, Entombed Sentinels, Vashnik the Malignant, The Lost Explorers, Sszorak, The Twin Fangs, The Coiled Altar, Ula'tek, Nymrissa Wavecaller, Kith'ix):
+- `all-bosses` — aggregate across all bosses (recommended default)
+- `nekzali` — Nek'zali the Soulcoiler (verified; see `archon-nsrt/README.md`)
+
+For any other per-boss slug, check the Archon encounter dropdown URL for that boss rather than guessing an unverified slug; if unsure, fall back to `all-bosses`.
 
 ### M+ Tier Lists
 

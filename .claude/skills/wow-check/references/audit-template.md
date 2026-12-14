@@ -44,7 +44,7 @@ Vault recommendation: [which row/slot offers best expected gain]
 
 [If SimHammer not available:]
 Sim section skipped -- SimHammer not running at [URL]
-Start with: cd /path/to/simcraft && docker compose up --build
+Start with: docker pull ghcr.io/sortbek/simcraft:latest && docker run -d -p 8000:8000 ghcr.io/sortbek/simcraft:latest (repo: github.com/sortbek/simcraft; web `http://localhost:8000`, set `SIMHAMMER_URL=http://localhost:8000` in `.claude/skills/sim/.env`)
 
 --- RECENT PERFORMANCE (WarcraftLogs) ---
 Latest raid: [raid name] ([difficulty]) -- [X/Y bosses, date]
