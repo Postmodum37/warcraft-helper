@@ -14,14 +14,20 @@ Analyze and report problems in this order. Higher priority issues are mentioned 
 
 ## Reading Deaths Data
 
-The deaths table (`dataType: Deaths`) returns entries with:
+The deaths table (`dataType: Deaths`, template #6) returns `data.entries[]` with:
 - `name` — player who died
 - `id` — player ID
-- `deathEvents` — array of damage events leading to death, including the killing blow
+- `damage.abilities[]` — damage abilities in the death window; `abilities[0]` is the largest **window** damage (see warning below)
+- `events[]` — window events around the death
+- `overkill`, `killingBlow` — table-level flags/values for the window
+
+**Warning — `damage.abilities[0]` is NOT the killing blow.** It is the largest window damage, not guaranteed to be the killing blow. Live-verified proof: Pawstyi F21 table top was Rage `1.47M`, whereas the actual killing blow in `Deaths` **events** was Falling Debris `139k`. **Requirement:** Always confirm `killingAbilityGameID` / `killerID` (and `sourceInstance` for adds) via `events(dataType: Deaths)` before attributing a killing blow.
+
+**Multi-fight aggregate truncation:** an aggregate `table(dataType: Deaths)` across many fights silently caps at `~200` entries (e.g., only Fights 1–11 of a 36-pull report) and produces huge payloads. Never rely on it for full-night death totals — use per-fight GraphQL alias batching (template #6) for complete death accounting.
 
 **How to use:**
 - Group deaths by ability name to find repeated mechanic failures
-- The killing blow ability name often reveals the mechanic (e.g., "Shadow Orb Explosion" = failed to soak/dodge orbs)
+- The confirmed killing-blow ability name (from `Deaths` events) often reveals the mechanic (e.g., "Shadow Orb Explosion" = failed to soak/dodge orbs); the unconfirmed table top entry does not
 - Count deaths per player per ability across all fights — 3+ deaths to the same ability is a clear pattern
 - Deaths in the first 30 seconds of a pull are usually positioning errors
 - Deaths in the last 15 seconds before a wipe are often cascade failures (less individually actionable)
@@ -44,6 +50,32 @@ The damage taken table (`dataType: DamageTaken`) returns per-player totals with 
 - For a given avoidable ability, calculate the raid average damage taken
 - Flag any player taking **>2x the raid average** for that ability
 - Ignore players who took 0 damage (they may have been dead or not targeted)
+
+## Reading Dispels Data
+
+Template #18 (`table(dataType: Dispels)`) returns a nested shape: `data.entries[0].entries[]`. Each debuff entry contains:
+- `name`, `guid`
+- `spellsBegun`, `spellsInterrupted`
+- `details[]` — per-dispeller player records: `name`, `id`, `total`, `actors[]`, `abilities[]`
+- `missedCasts[]` — optional list of undispelled debuff instances (each item has source NPC `name`, `timestamp`, and affected `target: { name, id }`)
+
+Compact aggregation snippet (`python3`, first try):
+
+```python
+import json, sys
+doc = json.load(open(sys.argv[1]))
+rows = doc["data"]["reportData"]["report"]["table"]["data"].get("entries", [])
+entries = rows[0].get("entries", []) if rows else []
+for d in entries:
+    total = sum(x["total"] for x in d.get("details", []))
+    missed = d.get("missedCasts", [])
+    missed_targets = [(m.get("target") or {}).get("name", m.get("name", "?")) for m in missed]
+    print(d["name"], d.get("guid"), "begun:", d.get("spellsBegun"),
+          "interrupted:", d.get("spellsInterrupted"), "dispelled:", total,
+          "missed:", len(missed), missed_targets)
+    for x in d.get("details", []):
+        print(" ", x["name"], x["total"])
+```
 
 ## Reading Rankings Data
 
@@ -82,6 +114,33 @@ When analyzing a wipe:
 4. **Root cause attribution** — the wipe cause is the trigger event, not the final "everyone died" moment
 5. **If >3 people die to the same ability simultaneously** — this is likely a raid-wide mechanic failure (missed soak, failed spread, wrong positioning), not an individual problem
 
+## Event-Window Forensics
+
+Use narrow-window (`<=30s`) lethal-sequence forensics (warcraftlogs template #17) for key wipes, disputed/ambiguous deaths, and repeated early deaths — targeted windows, not full-fight event dumps:
+
+- Confirm `killingAbilityGameID`, `killerID`, `sourceInstance`, ms `timestamp` via `events(dataType: Deaths)`.
+- Pull unfiltered `DamageTaken` with `includeResources: true` (`hitPoints`, `maxHitPoints`, `x`, `y`, `facing`, `absorb`, `classResources`, `buffs`, `sourceInstance`), paginate via `nextPageTimestamp`, filter client-side by `targetID`.
+- Add target-filtered `Healing` (`includeResources: true`) and source-filtered player `Casts`.
+
+**Measured live costs:** ~1 pt per table subquery, ~0.25 pt per plain events subquery, ~20–30 pts for 6 pulls of `Deaths` events + `includeResources` narrow windows; a full 36-pull audit + 6 event timelines = ~98 pts of 3,600/hr.
+
+**WCL v2 filter gotcha:** `targetID` filters on `DamageTaken` / `Debuffs` / `Buffs` return self-only or empty results; `sourceID` filters on NPC actor IDs return 0. Target-filtered `Healing` and source-filtered player `Casts` work. Workaround: unfiltered `<=30s` window + `nextPageTimestamp` pagination + client-side filtering.
+
+## Proven vs. Unprovable from WCL Logs
+
+**Proven from WCL logs:**
+- Exact killer, killing ability, and millisecond timestamp (`Deaths` events: `killerID`, `killingAbilityGameID`, `timestamp`)
+- Lethal hit / absorb / overkill sequence (`DamageTaken` events)
+- HP-after-heal trajectory (`0` external healing vs topped off, via `includeResources: true` + `Healing` events)
+- Active defensive buffs at the moment of the hit (`buffs` field on `includeResources: true` events)
+- `x`/`y` movement vs frozen coordinates across sampled events
+- Specific add instance (`sourceInstance` + `masterData.actors(type: "NPC")`)
+
+**Inferred / unprovable from logs alone (label clearly as hypotheses, never as fact):**
+- Positioning *intent* (why coordinates were frozen: raid assignment, channel/cast lock, root/CC, or mistake)
+- Exact mechanic touch millisecond between sampled event timestamps
+- Cooldown availability outside sampled cast windows
+
 ## Role-Specific Patterns
 
 ### Tank Failures (detected indirectly)
@@ -111,4 +170,5 @@ When analyzing a wipe:
 - One-off deaths that didn't contribute to a wipe
 - Talent or gear optimization (out of scope)
 - Healer cooldown assignment (that's officer strategy)
-- Anything that requires event-level queries (interrupts, specific cast counts) — too API-expensive for v1
+- Unverified speculation presented as fact — positioning intent, or cooldown availability outside sampled cast windows (see "Proven vs. Unprovable from WCL Logs")
+- Exhaustive full-fight unfiltered event dumps when a targeted `<=30s` window (template #17) answers the question
