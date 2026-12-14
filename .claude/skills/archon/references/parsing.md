@@ -1,10 +1,12 @@
 # Archon.gg Parsing Guide
 
-Last verified: 2026-03-23
+Last verified: 2026-12-14
 
 ## Rendering Method
 
-Archon.gg is **server-side rendered** — all data is present in the initial HTML response. No JavaScript execution or API calls are needed. WebFetch works reliably.
+Archon.gg is **server-side rendered** — all data is present in the initial HTML response. No JavaScript execution or API calls are needed. Fetch via `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool.
+
+**Cloudflare caveat:** plain `curl` or headless HTTP fetches to `archon.gg` can hit a Cloudflare human-check / anti-bot challenge. **Never attempt to bypass Cloudflare.** If a fetch hits a challenge or returns empty/blocked content, inform the user and provide the direct Archon.gg URL so they can open it in their browser (or use an already-open visible browser session).
 
 ## Tier List Pages
 
@@ -26,7 +28,7 @@ Archon.gg is **server-side rendered** — all data is present in the initial HTM
 - Specs are grouped under tier headings (S, A, B, C, etc.)
 - Each spec entry includes the spec name, class, DPS value, and popularity
 - The DPS values shown are 95th percentile from the top 50% of parses
-- WebFetch returns this data cleanly in markdown format — tiers and values are directly readable
+- A successful fetch returns this data cleanly — tiers and values are directly readable (subject to the Cloudflare caveat above)
 
 ## Build Pages (Talents)
 
@@ -76,7 +78,7 @@ Archon.gg is **server-side rendered** — all data is present in the initial HTM
 
 ## Error Handling
 
-- **Empty response:** If WebFetch returns no meaningful data, warn the user and provide the direct URL so they can check manually.
+- **Empty/blocked response (incl. Cloudflare human-check):** Never bypass Cloudflare. Warn the user and provide the direct URL so they can open it in their browser (or use an already-open visible browser session).
 - **Specific boss/dungeon fails:** Fall back to the broader `all-bosses` or `all-dungeons` page. Some niche encounters may have insufficient data for per-boss breakdowns.
 - **Spec not found:** Double-check the spec/class slug against `urls.md`. Common mistakes: `beast-mastery` not `beastmastery`, `demon-hunter` not `demonhunter`, `death-knight` not `deathknight`.
 - **Stale data:** If the "last updated" timestamp is very old, note this to the user — the data may not reflect recent hotfixes or balance changes.

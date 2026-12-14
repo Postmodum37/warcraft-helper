@@ -22,7 +22,7 @@ All skills live in `.claude/skills/` and are auto-discovered. Each skill has its
     warcraftlogs/       # WarcraftLogs v2 GraphQL API
       SKILL.md
       CLAUDE.md
-      scripts/wcl.sh    # OAuth + GraphQL query runner (curl/jq)
+      scripts/wcl.sh    # OAuth + GraphQL query runner (curl/python3)
       references/       # Query templates and API schema
       .env              # WCL_CLIENT_ID, WCL_CLIENT_SECRET (not committed)
     raid-review/        # Raid log analysis (depends on warcraftlogs)
@@ -32,7 +32,7 @@ All skills live in `.claude/skills/` and are auto-discovered. Each skill has its
     raiderio/           # Raider.IO API (M+ scores, rankings)
       SKILL.md
       CLAUDE.md
-      scripts/rio.sh    # REST API query runner (curl/jq)
+      scripts/rio.sh    # REST API query runner (curl/python3)
       references/       # Endpoint catalog and response schema
     archon/             # Archon.gg (tier lists, builds, gear)
       SKILL.md
@@ -66,6 +66,8 @@ archon-nsrt/            # Userscript, not a skill: Archon top log → NSRT remin
 
 - **Credentials**: WCL API credentials go in `.claude/skills/warcraftlogs/.env`. SimHammer URL goes in `.claude/skills/sim/.env`. Never commit `.env` files. Exception: the `archon-nsrt` userscript runs in the browser, so it keeps its WCL client in the userscript manager's storage.
 - **NSRT phase rules**: `archon-nsrt` mirrors Northern Sky Raid Tools' per-boss phase detection (`EncounterAlerts/<season>/*.lua` in Reloe/NorthernSkyRaidTools). When a new raid tier or NSRT release lands, re-derive the rules and check them against NSRT's own boss timers on several Mythic kills.
-- **Skill dependency**: `raid-review` depends on `warcraftlogs` — it uses its `wcl.sh` script and query templates. `wow-check` orchestrates all other skills.
+- **Skill dependency**: `raid-review` depends on `warcraftlogs` — it uses its `wcl.sh` script and query templates. `wow-check` directly orchestrates 5 data-source spokes (`raiderio`, `archon`, `murlok`, `sim`, `warcraftlogs`) and routes/redirects to `/raid-review` (the 6th sibling skill) for mechanic-by-mechanic raid log reviews.
+- **Cross-harness portability**: skills live in `.claude/skills/` (auto-discovered by Claude Code) and also work from other CLI coding agents (`omp`, `agy`, Codex, etc.) via the portable repo-relative script paths in each `SKILL.md` (e.g. `.claude/skills/warcraftlogs/scripts/wcl.sh`; `${CLAUDE_SKILL_DIR}/...` in Claude Code) and CLI fetch fallbacks (`curl -sL` / the agent's web fetch tool) where Claude-Code-only tools are named.
+- **Current tier (Midnight Season 2)**: raid The Venomous Abyss (WCL Zone 53), M+ Season 2 (WCL Zone 55; Raider.IO `season-mn-2`). Canonical ID tables live in `warcraftlogs/references/schema.md` and `raiderio/references/schema.md` — prefer dynamic `worldData` / `static-data` lookup when a new tier lands.
 - **No-setup skills**: `raiderio`, `archon`, and `murlok` use public APIs or web scraping and need no credentials.
 - **Current content defaults**: When no expansion/raid is specified, default to the current tier. Current defaults are maintained in each skill's `SKILL.md`.

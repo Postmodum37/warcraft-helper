@@ -12,24 +12,25 @@ You have access to the WarcraftLogs v2 GraphQL API, which lets you pull real-tim
 When the user doesn't specify a raid, dungeon season, or expansion, always default to the current content:
 
 - **Expansion**: Midnight (expansion ID 7)
-- **Current Raid**: VS / DR / MQD (zone ID 46, difficulty 5 for Mythic, 4 for Heroic)
-  - Bosses: Imperator Averzian, Vorasius, Vaelgor & Ezzorak, Fallen-King Salhadaar, Lightblinded Vanguard, Crown of the Cosmos, Chimaerus the Undreamt God, Belo'ren Child of Al'ar, Midnight Falls
-- **Current M+ Season**: Mythic+ Season 1 (zone ID 47)
-- **Current M+ Dungeons**: Algeth'ar Academy, Magister's Terrace, Maisara Caverns, Nexus-Point Xenas, Pit of Saron, Seat of the Triumvirate, Skyreach, Windrunner Spire
+- **Current Raid (S2)**: The Venomous Abyss (zone ID 53; difficulty 3 Normal, 4 Heroic, 5 Mythic) — 10 bosses: Nek'zali the Soulcoiler, Entombed Sentinels, Vashnik the Malignant, The Lost Explorers, Sszorak, The Twin Fangs, The Coiled Altar, Ula'tek, Nymrissa Wavecaller, Kith'ix. Canonical encounter-ID table: `references/schema.md` (do not duplicate it elsewhere).
+- **Current M+ Season (S2)**: Mythic+ Season 2 (zone ID 55)
+- **Current M+ Dungeons**: Altar of Fangs, Den of Nalorakk, Kings' Rest, Murder Row, Ruby Life Pools, Temple of Sethraliss, The Blinding Vale, Voidscar Arena. Canonical encounter-ID table: `references/schema.md`.
 
-If the user says "how are my parses" → query VS / DR / MQD Mythic by default.
-If the user says "my M+ score" → query Midnight M+ Season 1 by default.
+When a new season/tier lands, look IDs up dynamically instead of trusting a stale table: `worldData { zones(expansion_id: 7) { id name } }` and `worldData { zone(id: $ID) { encounters { id name } } }`.
+
+If the user says "how are my parses" → query The Venomous Abyss Mythic by default.
+If the user says "my M+ score" → query Midnight Mythic+ Season 2 by default.
 If the user mentions a specific older raid or season (e.g. Liberation of Undermine, TWW M+ Season 3), use that instead.
 
 ## How It Works
 
 1. Figure out what the user is asking about
 2. Pick a query template from `references/queries.md` or construct a custom query using `references/schema.md`
-3. Execute via the bundled helper script: `<skill-path>/scripts/wcl.sh '<GRAPHQL_QUERY>'`
-   - Optional second argument for variables: `<skill-path>/scripts/wcl.sh '<QUERY>' '{"name": "value"}'`
+3. Execute via the bundled helper script: `.claude/skills/warcraftlogs/scripts/wcl.sh '<GRAPHQL_QUERY>'` (or `${CLAUDE_SKILL_DIR}/scripts/wcl.sh` in Claude Code)
+   - Optional second argument for variables: `.claude/skills/warcraftlogs/scripts/wcl.sh '<QUERY>' '{"name": "value"}'`
 4. Interpret the results and present them clearly
 
-The script handles OAuth authentication automatically (including retry on expired tokens). Credentials are read from environment variables (`WCL_CLIENT_ID`, `WCL_CLIENT_SECRET`) or from a `.env` file at `${CLAUDE_SKILL_DIR}/.env`.
+The script handles OAuth authentication automatically (including retry on expired tokens), exits non-zero on HTTP 200 GraphQL `errors[]`, stores OAuth tokens in `${XDG_STATE_HOME:-$HOME/.local/state}/warcraft-helper` (keyed by client ID hash), and handles `.env` cleanly. Credentials are read from environment variables (`WCL_CLIENT_ID`, `WCL_CLIENT_SECRET`) or from `.claude/skills/warcraftlogs/.env`.
 
 ## Identifying What to Query
 
@@ -107,7 +108,7 @@ When doing a multi-step analysis (like "analyze this log"), plan your queries:
 - Use tables for multi-boss comparisons
 - When comparing characters, show side-by-side
 - Timestamps from the API are Unix milliseconds — convert to readable dates
-- For report analysis, summarize before diving into details: "This was a 3-hour raid session with 8/8 Normal kills and 5/8 Heroic, wiping 4 times on Sprocketmonger"
+- For report analysis, summarize before diving into details: "This was a 3-hour raid session with 10/10 Normal kills and 5/10 Heroic, wiping 4 times on Kith'ix"
 
 ## Reference Files
 
@@ -119,6 +120,6 @@ When doing a multi-step analysis (like "analyze this log"), plan your queries:
 
 - `null` character/guild result: name or server is wrong. Ask the user to double-check.
 - `null` rankings: character may have no logs for that zone/difficulty, or rankings are hidden.
-- Token error: credentials may be missing. Check that `.env` file exists at `${CLAUDE_SKILL_DIR}/.env`.
+- Token error: credentials may be missing. Check that `.env` file exists at `.claude/skills/warcraftlogs/.env`.
 - Rate limit exceeded: tell the user to wait (check `pointsResetIn` from rate limit query).
 - Archived report: older reports may require a subscription for event/table data.

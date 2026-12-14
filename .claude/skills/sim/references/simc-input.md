@@ -78,10 +78,10 @@ Submit the SimC profile as-is. Returns a single DPS number with error margin and
 Same as Quick Sim but with `sim_type: "stat_weights"`. Returns DPS plus a stat weight table showing the relative value of Intellect/Strength/Agility, Haste, Mastery, Crit, and Versatility.
 
 ### Top Gear
-Requires specifying which item slots to compare and which alternative items are available. The sim runs all viable combinations and ranks them. Good for "I have 3 trinkets, which 2 should I use?"
+Requires specifying which item slots to compare and which alternative items are available. Via `.claude/skills/sim/scripts/sim.sh`: `top-gear <profile-file> <items-json-or-file> [items-by-slot-json-or-file]` — `selected_items` JSON object or file required, `items_by_slot` optional. The sim runs all viable combinations and ranks them. Good for "I have 3 trinkets, which 2 should I use?"
 
 ### Gear Compare
 A simplified version of Top Gear — compare a specific item against what's currently equipped. Useful for "is this ring an upgrade?"
 
 ### Drop Finder (Droptimizer)
-Provide a list of potential drop items (from a raid or dungeon). The sim equips each one and compares DPS to current gear, showing which items would be the biggest upgrades and from which bosses.
+Provide a list of potential drop items (from a raid or dungeon). Via `.claude/skills/sim/scripts/sim.sh`: `droptimizer <profile-file> <drop-items-json-or-file>` — `drop_items` JSON array/object or file required. The sim equips each one and compares DPS to current gear, showing which items would be the biggest upgrades and from which bosses.

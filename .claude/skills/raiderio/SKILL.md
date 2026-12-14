@@ -12,8 +12,9 @@ You have access to the Raider.IO API, which provides real-time data about Mythic
 When the user doesn't specify a season or expansion, always default to the current content:
 
 - **Expansion**: Midnight (expansion ID 11)
-- **Current M+ Season**: MN Season 1 (slug: `season-mn-1`)
-- **Current M+ Dungeons**: Algeth'ar Academy (AA), Magisters' Terrace (MT), Maisara Caverns (MC), Nexus-Point Xenas (NPX), Pit of Saron (POS), Seat of the Triumvirate (SEAT), Skyreach (SR), Windrunner Spire (WS)
+- **Current M+ Season**: MN Season 2 (slug: `season-mn-2`; name `MN Season 2`, short `MN2`, `blizzard_season_id: 18`, start 2026-08-18 US / 2026-08-19 EU/TW/KR/CN)
+- **Current Raid**: The Venomous Abyss (slug: `the-venomous-abyss`, 10 bosses)
+- **Current M+ Dungeons**: Altar of Fangs (AOF), Den of Nalorakk (DON), Kings' Rest (KR), Murder Row (MR), Ruby Life Pools (RLP), Temple of Sethraliss (TOS), The Blinding Vale (BV), Voidscar Arena (VSA). Canonical MN2 dungeon table (slugs/timers/IDs): `references/schema.md`; re-derive on turnover via `mythic-plus/static-data expansion_id=11`.
 
 If the user says "what's my rio" or "my M+ score" -> query their character profile with `mythic_plus_scores_by_season:current`.
 If the user says "what keys should I run" -> query best runs and compare against target score.
@@ -24,7 +25,7 @@ If the user mentions a specific older season (e.g. TWW Season 3), use that seaso
 
 1. Figure out what the user is asking about
 2. Pick the right endpoint from `references/endpoints.md`
-3. Execute via the bundled helper script: `<skill-path>/scripts/rio.sh <endpoint> [param=value ...]`
+3. Execute via the bundled helper script: `.claude/skills/raiderio/scripts/rio.sh <endpoint> [param=value ...]` (or `${CLAUDE_SKILL_DIR}/scripts/rio.sh` in Claude Code). `rio.sh` automatically URL-encodes query parameters — pass values naturally, e.g. `name="Blood Legion"` or `name=Yézo`; no manual `+` or `%20` required.
 4. Interpret the results using response shapes from `references/schema.md`
 
 The API is free and public -- no authentication or credentials needed.
@@ -53,14 +54,14 @@ Use `mythic_plus_best_runs` (best timed) and `mythic_plus_highest_level_runs` (i
 ### User asks about M+ leaderboards
 Use `mythic-plus/runs` to browse top runs:
 ```bash
-rio.sh mythic-plus/runs season=season-mn-1 region=world dungeon=all affixes=all page=0
+rio.sh mythic-plus/runs season=season-mn-2 region=world dungeon=all affixes=all page=0
 ```
 Filter by dungeon slug for dungeon-specific leaderboards.
 
 ### User asks about guild data
 Use `guilds/profile` with fields:
 ```bash
-rio.sh guilds/profile region=us realm=illidan name=Blood+Legion \
+rio.sh guilds/profile region=us realm=illidan name="Blood Legion" \
   fields=members,raid_progression,raid_rankings
 ```
 
@@ -72,13 +73,13 @@ rio.sh mythic-plus/affixes region=us
 ### User asks about score percentiles or "how good is X score"
 Query season cutoffs to contextualize a score:
 ```bash
-rio.sh mythic-plus/season-cutoffs season=season-mn-1 region=us
+rio.sh mythic-plus/season-cutoffs season=season-mn-2 region=us
 ```
 
 ### User asks about raid rankings
 Use `raiding/raid-rankings`:
 ```bash
-rio.sh raiding/raid-rankings raid=vsldr-mqd difficulty=mythic region=world page=0
+rio.sh raiding/raid-rankings raid=the-venomous-abyss difficulty=mythic region=world page=0
 ```
 
 ## Presenting Results
@@ -90,7 +91,7 @@ rio.sh raiding/raid-rankings raid=vsldr-mqd difficulty=mythic region=world page=
 
 ### Run Times
 - Convert `clear_time_ms` to minutes and seconds: `1523000ms` -> `25m 23s`.
-- Show the timer comparison: `25m 23s / 29m 00s (+2)` to indicate the run was timed with a +2 upgrade.
+- Show the timer comparison: `25m 23s / 28m 00s (+2)` to indicate the run was timed with a +2 upgrade (use the dungeon's own timer from `references/schema.md` — e.g. Ruby Life Pools 28m, Kings' Rest 33m).
 - `num_keystone_upgrades`: 0 = depleted (over time), 1 = timed, 2 = +2, 3 = +3.
 
 ### Key Level Upgrades
@@ -111,7 +112,7 @@ rio.sh raiding/raid-rankings raid=vsldr-mqd difficulty=mythic region=world page=
 - Use `mythic_plus_ranks` for this data.
 
 ### Guild Data
-- Show raid progression prominently: "9/9 H, 3/9 M".
+- Show raid progression prominently: "5/10 H, 3/10 M" (The Venomous Abyss has 10 bosses).
 - For member lists, summarize by role and average score rather than dumping the full roster.
 
 ## Reference Files
@@ -125,4 +126,4 @@ rio.sh raiding/raid-rankings raid=vsldr-mqd difficulty=mythic region=world page=
 - **No M+ data**: Character exists but has no M+ runs this season. Scores will be 0. Tell the user they have no tracked runs yet.
 - **API error (HTTP 4xx/5xx)**: The Raider.IO API may be temporarily down. Suggest the user try again in a few minutes or check raider.io directly.
 - **Empty score tiers / cutoffs**: Early in a season, score tiers may return `null` values. Mention that the season is new and data is still populating.
-- **Guild not found**: Guild names with spaces need `+` or `%20` encoding. Verify the guild name and realm are correct.
+- **Guild not found**: Verify the guild name and realm are correct. Spaces and accented characters need no manual encoding — `rio.sh` percent-encodes query parameters automatically (e.g. `name="Blood Legion"`, `name=Yézo`).

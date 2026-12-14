@@ -11,6 +11,7 @@ How the hub classifies user questions and routes them to spoke skills.
 | Top player builds | "what are top players running", "murlok", "top 50" | `/murlok` |
 | Sim/gear | "sim", "upgrade", "stat weights", "best gear", "top gear" | `/sim` |
 | Raid parses | "parses", "logs", "percentile", "wcl" | `/warcraftlogs` |
+| Raid log review (redirect) | "review this raid", "analyze this log", "raid review" + WarcraftLogs report URL | `/raid-review` (6th sibling skill — redirect there; do not run mechanic analysis in the hub) |
 
 ## Multi-Spoke Routes
 
@@ -40,16 +41,17 @@ Use the detected spec for downstream Archon and Murlok lookups. This avoids aski
 
 ## Spoke Invocation
 
-Each spoke has its own `SKILL.md` with full instructions. Reference them at:
-- `${CLAUDE_SKILL_DIR}/../raiderio/SKILL.md`
-- `${CLAUDE_SKILL_DIR}/../archon/SKILL.md`
-- `${CLAUDE_SKILL_DIR}/../murlok/SKILL.md`
-- `${CLAUDE_SKILL_DIR}/../sim/SKILL.md`
-- `${CLAUDE_SKILL_DIR}/../warcraftlogs/SKILL.md`
+Each spoke has its own `SKILL.md` with full instructions. Reference them at (repo-relative; or `${CLAUDE_SKILL_DIR}/../<skill>/...` in Claude Code):
+- `.claude/skills/raiderio/SKILL.md`
+- `.claude/skills/archon/SKILL.md`
+- `.claude/skills/murlok/SKILL.md`
+- `.claude/skills/sim/SKILL.md`
+- `.claude/skills/warcraftlogs/SKILL.md`
+- `.claude/skills/raid-review/SKILL.md` (redirect target for raid log reviews)
 
 For API-based spokes, use their scripts directly:
-- Raider.IO: `${CLAUDE_SKILL_DIR}/../raiderio/scripts/rio.sh`
-- WarcraftLogs: `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh`
-- SimCraft: `${CLAUDE_SKILL_DIR}/../sim/scripts/sim.sh`
+- Raider.IO: `.claude/skills/raiderio/scripts/rio.sh`
+- WarcraftLogs: `.claude/skills/warcraftlogs/scripts/wcl.sh`
+- SimCraft: `.claude/skills/sim/scripts/sim.sh`
 
-For web-scraping spokes (Archon, Murlok), use the WebFetch tool as documented in their SKILL.md files.
+For web-scraping spokes (Archon, Murlok), use `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool, as documented in their SKILL.md files.

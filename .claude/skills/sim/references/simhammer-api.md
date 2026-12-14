@@ -14,7 +14,7 @@ SimHammer is a self-hosted SimulationCraft frontend with a **REST API** built on
 | Web     | `http://localhost:8000`      | 8000  |
 | Desktop | `http://127.0.0.1:17384`     | 17384 |
 
-Configurable via `PORT` and `BIND_HOST` env vars (web mode) or `NEXT_PUBLIC_API_URL` (frontend).
+Configurable via `PORT` and `BIND_HOST` env vars (web mode) or `NEXT_PUBLIC_API_URL` (frontend). Official Docker image: `ghcr.io/sortbek/simcraft:latest` (web/Docker on port `8000`; desktop app on `http://127.0.0.1:17384`).
 
 ---
 
@@ -334,7 +334,7 @@ List all raid and dungeon instances.
 [
   {
     "id": 1234,
-    "name": "Liberation of Undermine",
+    "name": "The Venomous Abyss",
     "type": "raid",
     "order": 1,
     "encounters": [
@@ -415,22 +415,22 @@ Progress reporting includes stage info and profileset completion counts.
 
 ### Quick Sim
 ```bash
-# Submit
+# Submit (parse JSON with python3 — no separate JSON tool required)
 JOB=$(curl -s http://localhost:8000/api/sim \
   -H 'Content-Type: application/json' \
   -d "{\"simc_input\": \"$(cat profile.simc)\", \"sim_type\": \"quick\", \"iterations\": 10000, \"target_error\": 0.1}" \
-  | jq -r '.id')
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 
 # Poll until done
 while true; do
   RESULT=$(curl -s "http://localhost:8000/api/sim/$JOB")
-  STATUS=$(echo "$RESULT" | jq -r '.status')
+  STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('status',''))")
   [ "$STATUS" = "done" ] || [ "$STATUS" = "failed" ] && break
   sleep 2
 done
 
 # Extract DPS
-echo "$RESULT" | jq '.result.dps'
+echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['result']['dps'])"
 ```
 
 ### Stat Weights

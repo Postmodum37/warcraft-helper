@@ -36,9 +36,9 @@ How to find video guides, diagrams, and written resources for specific raid mech
 
 ## Search Strategy
 
-When a mechanic problem is identified (e.g., "Shadow Orb damage on Crown of the Cosmos"):
+When a mechanic problem is identified (e.g., avoidable damage from a named mechanic on Nek'zali the Soulcoiler):
 
-1. **Construct search query:** `[boss name] [mechanic/ability name] guide heroic` (e.g., "Crown of the Cosmos shadow orbs guide heroic")
+1. **Construct search query:** `[boss name] [mechanic/ability name] guide heroic` (e.g., "Nek'zali the Soulcoiler [mechanic] guide heroic"), then run it via `WebSearch` or your agent's web search tool
 2. **Add role if relevant:** If the issue is role-specific, add the role (e.g., "healer guide")
 3. **Search the web** and evaluate results against quality signals below
 4. **Pick 1-2 resources** — one visual (video/diagram) and optionally one written
