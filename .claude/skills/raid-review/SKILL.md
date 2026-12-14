@@ -94,7 +94,7 @@ From the response, build:
 - **Player roster:** name, spec (subType), ID mapping
 - **Boss/NPC map:** `id` → boss/add name (`npcs: actors(type: "NPC")`), so boss/add `killerID` / `sourceID` / `sourceInstance` map cleanly during event attribution
 - **Fight list:** boss name, kill/wipe, duration, difficulty, fight ID
-- **Per-pull HP% progression:** `bossPercentage` is boss HP **remaining** at wipe (e.g., `65.38` = 65.38% remaining) — the cheapest way to chart per-pull HP% progression; `fightPercentage` is pull progress through the fight
+- **Per-pull HP% progression:** `bossPercentage` is boss HP **remaining** at wipe (e.g., `65.38` = 65.38% remaining) — the cheapest way to chart per-pull HP% progression; `fightPercentage` is WCL's overall fight progress remaining (including multi-phase/add adjustments)
 - **Session summary:** total duration, kill count, wipe count, progression status
 
 Handle errors:
@@ -166,11 +166,19 @@ Deaths-table caveats:
 {
   reportData {
     report(code: "$CODE") {
-      deaths: events(dataType: Deaths, fightIDs: [$FIGHT_ID], startTime: $START, endTime: $END, limit: 500) {
+      deaths: events(dataType: Deaths, fightIDs: [$FIGHT_ID], limit: 100) {
         data
         nextPageTimestamp
       }
-      damageTaken: events(dataType: DamageTaken, fightIDs: [$FIGHT_ID], startTime: $START, endTime: $END, limit: 500, includeResources: true) {
+      damageTaken: events(dataType: DamageTaken, fightIDs: [$FIGHT_ID], startTime: $START, endTime: $END, limit: 1000, includeResources: true) {
+        data
+        nextPageTimestamp
+      }
+      healing: events(dataType: Healing, fightIDs: [$FIGHT_ID], targetID: $PLAYER_ID, startTime: $START, endTime: $END, limit: 1000, includeResources: true) {
+        data
+        nextPageTimestamp
+      }
+      casts: events(dataType: Casts, fightIDs: [$FIGHT_ID], sourceID: $PLAYER_ID, startTime: $START, endTime: $END, limit: 500) {
         data
         nextPageTimestamp
       }

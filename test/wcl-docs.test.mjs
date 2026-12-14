@@ -15,6 +15,9 @@ const readDoc = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const QUERIES = readDoc('.claude/skills/warcraftlogs/references/queries.md');
 const SCHEMA = readDoc('.claude/skills/warcraftlogs/references/schema.md');
 const SKILL = readDoc('.claude/skills/warcraftlogs/SKILL.md');
+const RR_SKILL = readDoc('.claude/skills/raid-review/SKILL.md');
+const RR_GUIDE = readDoc('.claude/skills/raid-review/references/analysis-guide.md');
+const RR_CLAUDE = readDoc('.claude/skills/raid-review/CLAUDE.md');
 
 function graphqlBlocks(md) {
   return [...md.matchAll(/```graphql\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
@@ -67,7 +70,7 @@ function assertBalanced(src, label) {
   assert.equal(stack.length, 0, `${label}: ${stack.length} unclosed bracket(s)`);
 }
 
-for (const [name, md] of [['queries.md', QUERIES], ['schema.md', SCHEMA]]) {
+for (const [name, md] of [['queries.md', QUERIES], ['schema.md', SCHEMA], ['raid-review/SKILL.md', RR_SKILL]]) {
   test(`${name}: every graphql block is non-empty, balanced, and has no quoted metric`, () => {
     const blocks = graphqlBlocks(md);
     assert.ok(blocks.length >= 1, `expected at least one graphql block in ${name}, got ${blocks.length}`);
@@ -205,14 +208,31 @@ const dispelsFixture = {
             // no missedCasts on this debuff
           },
           {
-            name: 'Venom Splash',
-            guid: 405456,
+            name: 'Poisonous Bite',
+            guid: 1287036,
             spellsBegun: 4,
-            spellsInterrupted: 4,
+            spellsInterrupted: 2,
             details: [
               { name: 'Healerone', id: 1, total: 1, actors: [], abilities: [] },
             ],
-            missedCasts: [{ name: 'Healerthree', id: 3, total: 1 }],
+            missedCasts: [
+              {
+                name: 'Blightscale Rawling 3',
+                id: '83.3',
+                guid: 261874,
+                type: 'NPC',
+                timestamp: 55466,
+                target: { name: 'Ururur', id: 12, type: 'DemonHunter' },
+              },
+              {
+                name: 'Blightscale Rawling 8',
+                id: '83.8',
+                guid: 261874,
+                type: 'NPC',
+                timestamp: 57944,
+                target: { name: 'Ururur', id: 12, type: 'DemonHunter' },
+              },
+            ],
           },
         ],
       },
@@ -226,10 +246,10 @@ function pythonSnippet() {
   return m[1];
 }
 
-function runPython(code, stdin) {
+function runPython(code, stdin, args = []) {
   return new Promise((resolve) => {
     // -c (not `-`): a program read from stdin would leave nothing for json.load.
-    const child = spawn('python3', ['-c', code], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn('python3', ['-c', code, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => (stdout += d));
@@ -237,7 +257,7 @@ function runPython(code, stdin) {
     child.on('error', () => resolve({ code: 1, stdout, stderr: `${stderr}python3 unavailable` }));
     child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
     child.stdin.on('error', () => {}); // EPIPE if python exits before stdin drains
-    child.stdin.end(stdin);
+    child.stdin.end(stdin ?? '');
   });
 }
 
@@ -246,14 +266,26 @@ test('documented Dispels parser: aggregates details[] and missedCasts[], tolerat
   assert.equal(result.code, 0, `python3 failed: ${result.stderr}`);
   assert.deepEqual(JSON.parse(result.stdout), {
     dispels: { Healerone: 3, Healertwo: 1 },
-    missedCasts: { Healerthree: 1 },
+    missedByDebuff: { 'Poisonous Bite': 2 },
+    missedTargets: { Ururur: 2 },
+  });
+});
+
+test('documented Dispels parser: accepts full wcl.sh GraphQL response envelope', async () => {
+  const fullResponse = { data: { reportData: { report: { table: dispelsFixture } } } };
+  const result = await runPython(pythonSnippet(), JSON.stringify(fullResponse));
+  assert.equal(result.code, 0, `python3 failed: ${result.stderr}`);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    dispels: { Healerone: 3, Healertwo: 1 },
+    missedByDebuff: { 'Poisonous Bite': 2 },
+    missedTargets: { Ururur: 2 },
   });
 });
 
 test('documented Dispels parser: empty data.entries yields empty aggregates', async () => {
   const result = await runPython(pythonSnippet(), JSON.stringify({ data: { entries: [] } }));
   assert.equal(result.code, 0, `python3 failed: ${result.stderr}`);
-  assert.deepEqual(JSON.parse(result.stdout), { dispels: {}, missedCasts: {} });
+  assert.deepEqual(JSON.parse(result.stdout), { dispels: {}, missedByDebuff: {}, missedTargets: {} });
 });
 
 test('documented Dispels parser: re-parses a string-encoded table scalar', async () => {
@@ -261,6 +293,33 @@ test('documented Dispels parser: re-parses a string-encoded table scalar', async
   assert.equal(result.code, 0, `python3 failed: ${result.stderr}`);
   assert.deepEqual(JSON.parse(result.stdout), {
     dispels: { Healerone: 3, Healertwo: 1 },
-    missedCasts: { Healerthree: 1 },
+    missedByDebuff: { 'Poisonous Bite': 2 },
+    missedTargets: { Ururur: 2 },
   });
+});
+
+// --- raid-review skill cross-skill invariants ---
+
+test('raid-review docs: fold all dogfood fixes and drop outdated v1 event-cost ban', () => {
+  assert.match(RR_SKILL, /bossPercentage/);
+  assert.match(RR_SKILL, /fightPercentage/);
+  assert.match(RR_SKILL, /npcs: actors\(type: "NPC"\)/);
+  assert.match(RR_SKILL, /~200/);
+  assert.match(RR_SKILL, /~98 pts/);
+  assert.match(RR_SKILL, /includeResources: true/);
+  assert.match(RR_SKILL, /killingAbilityGameID/);
+  assert.match(RR_SKILL, /template #17/);
+  assert.match(RR_SKILL, /template #18/);
+
+  assert.match(RR_GUIDE, /damage\.abilities\[0\]/);
+  assert.match(RR_GUIDE, /killingAbilityGameID/);
+  assert.match(RR_GUIDE, /~200/);
+  assert.match(RR_GUIDE, /data\.entries\[0\]\.entries\[\]/);
+  assert.match(RR_GUIDE, /Proven vs\. Unprovable from WCL Logs/);
+  assert.match(RR_GUIDE, /Positioning \*intent\*/);
+  assert.doesNotMatch(RR_GUIDE, /too API-expensive for v1/);
+  assert.doesNotMatch(RR_GUIDE, /deathEvents/);
+
+  assert.match(RR_CLAUDE, /#17/);
+  assert.match(RR_CLAUDE, /#18/);
 });

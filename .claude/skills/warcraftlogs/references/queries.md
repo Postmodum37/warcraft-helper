@@ -466,28 +466,33 @@ Keep windows `<=30s`, paginate with `nextPageTimestamp`, and filter `damageTaken
 
 For a multi-pull dispel census, batch per-fight aliases: `f1: table(dataType: Dispels, fightIDs: [1])`, `f2: table(dataType: Dispels, fightIDs: [2])`, …
 
-**Verified nested shape:** the Dispels table is NOT a flat `data.entries[]` list — it nests as `data.entries[0].entries[]`, where each inner entry is one dispelled debuff with `name`, `guid`, `spellsBegun`, `spellsInterrupted`, per-player `details[]` (`name`, `id`, `total`, `actors[]`, `abilities[]`), and optional `missedCasts[]`.
+**Verified nested shape:** the Dispels table is NOT a flat `data.entries[]` list — it nests as `data.entries[0].entries[]`, where each inner entry is one dispelled debuff with `name`, `guid`, `spellsBegun`, `spellsInterrupted`, per-player dispeller `details[]` (`name`, `id`, `total`, `actors[]`, `abilities[]`), and optional `missedCasts[]` (each item is an undispelled debuff instance with source NPC `name`, `timestamp`, and `target: { name, id }`).
 
-Aggregate per-player dispels and missed casts (handles a string-encoded table scalar and an empty `data.entries`):
+Aggregate per-player dispels and missed casts (accepts either a full `wcl.sh` response or a bare `table` payload, handles string-encoded scalars and empty `data.entries`):
 
 ```python
 import json, sys
 
-# Input: the Dispels table payload (data.entries[0].entries[] shape). If it
-# arrives JSON-encoded as a string scalar, it is re-parsed below.
-table = json.load(sys.stdin)
+# Input: full wcl.sh JSON response OR bare Dispels table payload.
+payload = json.load(sys.stdin)
+while isinstance(payload, str):
+    payload = json.loads(payload)
+table = payload.get("data", {}).get("reportData", {}).get("report", {}).get("table", payload)
 while isinstance(table, str):
     table = json.loads(table)
 
-dispels, missed = {}, {}
+dispels, missed_by_debuff, missed_targets = {}, {}, {}
 rows = table.get("data", {}).get("entries", [])
 for debuff in (rows[0].get("entries", []) if rows else []):
     for d in debuff.get("details", []):
         dispels[d["name"]] = dispels.get(d["name"], 0) + d.get("total", 0)
-    for mc in debuff.get("missedCasts", []):
-        name = mc.get("name", "unknown")
-        missed[name] = missed.get(name, 0) + 1
-print(json.dumps({"dispels": dispels, "missedCasts": missed}, indent=2))
+    missed = debuff.get("missedCasts", [])
+    if missed:
+        missed_by_debuff[debuff["name"]] = missed_by_debuff.get(debuff["name"], 0) + len(missed)
+        for mc in missed:
+            target = (mc.get("target") or {}).get("name") or mc.get("name", "unknown")
+            missed_targets[target] = missed_targets.get(target, 0) + 1
+print(json.dumps({"dispels": dispels, "missedByDebuff": missed_by_debuff, "missedTargets": missed_targets}, indent=2))
 ```
 
 ---

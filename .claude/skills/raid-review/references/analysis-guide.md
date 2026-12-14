@@ -56,20 +56,23 @@ The damage taken table (`dataType: DamageTaken`) returns per-player totals with 
 Template #18 (`table(dataType: Dispels)`) returns a nested shape: `data.entries[0].entries[]`. Each debuff entry contains:
 - `name`, `guid`
 - `spellsBegun`, `spellsInterrupted`
-- `details[]` — per-player dispels: `name`, `id`, `total`, `actors[]`, `abilities[]`
-- `missedCasts[]` — optional, dispels that were missed
+- `details[]` — per-dispeller player records: `name`, `id`, `total`, `actors[]`, `abilities[]`
+- `missedCasts[]` — optional list of undispelled debuff instances (each item has source NPC `name`, `timestamp`, and affected `target: { name, id }`)
 
 Compact aggregation snippet (`python3`, first try):
 
 ```python
 import json, sys
 doc = json.load(open(sys.argv[1]))
-entries = doc["data"]["reportData"]["report"]["table"]["data"]["entries"][0]["entries"]
+rows = doc["data"]["reportData"]["report"]["table"]["data"].get("entries", [])
+entries = rows[0].get("entries", []) if rows else []
 for d in entries:
     total = sum(x["total"] for x in d.get("details", []))
+    missed = d.get("missedCasts", [])
+    missed_targets = [(m.get("target") or {}).get("name", m.get("name", "?")) for m in missed]
     print(d["name"], d.get("guid"), "begun:", d.get("spellsBegun"),
           "interrupted:", d.get("spellsInterrupted"), "dispelled:", total,
-          "missed:", d.get("missedCasts", []))
+          "missed:", len(missed), missed_targets)
     for x in d.get("details", []):
         print(" ", x["name"], x["total"])
 ```
