@@ -79,7 +79,7 @@ Returns JSON with individual kill details:
 Returns JSON with `entries[]` or `compositions[]`. Each entry has:
 - `name`, `id`, `total`, `activeTime`, `activeTimeReduced`
 - For damage: `abilities[]` with per-ability breakdowns
-- For deaths: `deathEvents[]` with killing blow info
+- For deaths: `entries[]` with `damage.abilities[]`, `events[]`, `overkill`, `killingBlow` — but `damage.abilities[0]` is the largest **window** damage, NOT guaranteed to be the killing blow (confirm `killingAbilityGameID` / `killerID` via `events(dataType: Deaths)`, template #17). Multi-fight aggregate Deaths tables silently cap around ~200 entries (a 36-pull report returned only Fights 1–11) — batch per-fight aliases (`f1: table(dataType: Deaths, fightIDs: [1])`, template #6) for complete death accounting
 
 ### Guild Zone Rankings (`zoneRanking`)
 Each sub-field (`progress`, `speed`, `completeRaidSpeed`) contains:
@@ -89,17 +89,22 @@ Each sub-field (`progress`, `speed`, `completeRaidSpeed`) contains:
 
 ## Query Efficiency
 
-The API has a 3600 points/hour rate limit. Be mindful:
+The API has a 3600 points/hour rate limit. Measured costs (live 36-pull Mythic Ula'tek dogfood, report `Q9NDFcVr7kJy3axm`):
+- ~1 point per `table(...)` subquery
+- ~0.25 point per plain `events(...)` subquery — events are cheap, don't avoid them wholesale
+- ~20–30 points for a full lethal-sequence review (6 pulls of `Deaths` events + narrow-window `includeResources: true` sequences, template #17) out of 3,600/hr
+
+Practices:
 - Combine related data into single queries using GraphQL's structure
-- Use aliases to compare multiple characters in one request (template #15)
+- Use aliases to compare multiple characters in one request (template #15) and to batch per-fight tables (template #6)
 - Fetch report overview first, then drill into specific fights rather than loading everything
 - Check rate limit (template #14) if you're doing many queries
 - Cache the token (the script already does this)
 
 When doing a multi-step analysis (like "analyze this log"), plan your queries:
-1. First: report overview + master data (get fights and player IDs)
+1. First: report overview + master data (get fights plus player AND NPC IDs, template #16)
 2. Then: specific fight tables/rankings based on what's interesting
-3. Only fetch events if you need detailed timeline data (most expensive)
+3. Events for detailed timeline data — cheap per subquery, but keep windows narrow (`<=30s`) and paginate via `nextPageTimestamp` (template #17)
 
 ## Presenting Results
 

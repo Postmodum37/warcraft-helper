@@ -173,12 +173,19 @@ Key fields:
 - `guild { name server { slug } }`, `owner { name }`
 - `zone { name id }`
 - `fights(killType, difficulty, encounterID, fightIDs)` → list of ReportFight
-  - ReportFight: `id`, `encounterID`, `name`, `kill`, `startTime`, `endTime`, `size`, `difficulty`
+  - ReportFight: `id`, `encounterID`, `name`, `kill`, `startTime`, `endTime`, `size`, `difficulty`, `bossPercentage`, `fightPercentage`
+  - `bossPercentage` is boss HP **remaining** at wipe (e.g. `65.38` = 65.38% remaining — lower = a deeper pull). `fightPercentage` is WCL's overall fight progress remaining, including multi-phase/add adjustments, so it can differ from `bossPercentage`. Reading `bossPercentage` off `fights(killType: Encounters)` is the cheapest way to chart per-pull HP% progression — no extra queries.
 - `masterData(translate)` → actors, abilities
   - `actors(type)` — type: `"Player"`, `"NPC"`, `"Pet"` → `id`, `gameID`, `name`, `server`, `subType`
+  - For event attribution, fetch BOTH lists via aliases: `players: actors(type: "Player")` and `npcs: actors(type: "NPC")` — the NPC list maps `killerID` / `sourceID` / `sourceInstance` to boss/add names (plus `Environment`, id `-1`). See `queries.md` #16.
 - `playerDetails(fightIDs, encounterID, difficulty, killType)` → JSON (specs, talents, gear per player)
 - `table(dataType, fightIDs, encounterID, difficulty, startTime, endTime, sourceID, targetID, hostilityType, viewBy, killType, filterExpression)` → JSON
-- `events(dataType, fightIDs, encounterID, startTime, endTime, sourceID, targetID, limit, filterExpression, hostilityType, killType)` → paginated events
+  - Deaths table caveat: multi-fight aggregate `Deaths` tables silently cap around ~200 entries (live: a 36-pull report returned only Fights 1–11) and produce huge payloads. For complete death accounting, batch per-fight aliases: `f1: table(dataType: Deaths, fightIDs: [1])`, `f2: table(dataType: Deaths, fightIDs: [2])`, …
+  - Deaths table entries (`data.entries[]`) contain `damage.abilities[]`, `events[]`, `overkill`, `killingBlow`, etc. — but `damage.abilities[0]` is the largest **window** damage, NOT guaranteed to be the killing blow. Confirm via `events(dataType: Deaths)`: `killingAbilityGameID` / `killerID`.
+  - Dispels table nested shape: `data.entries[0].entries[]`, each inner entry a dispelled debuff (`name`, `guid`, `spellsBegun`, `spellsInterrupted`, per-player `details[]`, optional `missedCasts[]`). Parsing snippet: `queries.md` #18.
+- `events(dataType, fightIDs, encounterID, startTime, endTime, sourceID, targetID, limit, filterExpression, hostilityType, killType, includeResources)` → paginated events
+  - `includeResources` (`Boolean`): with `true`, events gain resource and positional fields — `hitPoints`, `maxHitPoints`, `x`, `y`, `facing`, `absorb`, `classResources`, `buffs` (dot-delimited spell IDs), `resourceActor`, and `sourceInstance` on multi-instance add events. Plain events omit `hitPoints` and `x`/`y`; some 0-damage / fully-absorbed events may still omit resource fields.
+  - Filter gotcha (live-verified on WCL v2): `targetID`-filtered `DamageTaken`, `Debuffs`, and `Buffs` events return **self-only or empty** results (live example: only 5 self `Stretch Time` events vs 61 unfiltered hits including the Blightscale Viper killing blows); `sourceID` filtering on NPC actor IDs (e.g. Blightscale Viper) returns `0` events. Target-filtered `Healing` (`targetID:` player) and source-filtered player `Casts` (`sourceID:` player) work properly. Mandatory workaround: omit `targetID` / NPC `sourceID`, use a narrow time window (`<=30s`), paginate via `nextPageTimestamp`, and filter client-side by `targetID` / `sourceID` — never treat an empty `targetID`-filtered `DamageTaken`/`Debuffs`/`Buffs` query as "zero damage / zero debuffs". Full recipe: `queries.md` #17.
 - `graph(dataType, fightIDs, encounterID, startTime, endTime, sourceID, hostilityType, viewBy, killType)` → JSON
 - `rankings(encounterID, fightIDs, difficulty, compare, playerMetric, timeframe)` → JSON
 - `rankedCharacters` → list of Character
