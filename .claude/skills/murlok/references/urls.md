@@ -2,6 +2,8 @@
 
 Base URL: `https://murlok.io`
 
+Current content: Midnight Season 2 (verified 2026-12-14). Spec pages return full pre-rendered HTML via plain HTTP (`curl -sL` / `WebFetch` or your agent's web fetch tool) — fetch directly; see `parsing.md`. **No raid mode** (M+ and PvP only).
+
 ## Spec Build Pages
 
 **Pattern:** `/{class}/{spec}/{mode}`

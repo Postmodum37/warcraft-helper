@@ -9,12 +9,14 @@ Smart router that classifies WoW questions and dispatches them to the right spok
 
 ## Dependencies
 
-Before starting, verify access to all five spoke skills:
-- `${CLAUDE_SKILL_DIR}/../raiderio/SKILL.md` — M+ scores, runs, rankings (Raider.IO API)
-- `${CLAUDE_SKILL_DIR}/../archon/SKILL.md` — Tier lists, meta builds, gear (Archon.gg)
-- `${CLAUDE_SKILL_DIR}/../murlok/SKILL.md` — Top player builds (Murlok.io)
-- `${CLAUDE_SKILL_DIR}/../sim/SKILL.md` — SimulationCraft sims (SimHammer Docker + Raidbots)
-- `${CLAUDE_SKILL_DIR}/../warcraftlogs/SKILL.md` — Raid/M+ combat logs (WarcraftLogs API)
+Before starting, verify access to all five data-source spoke skills (repo-relative paths; or `${CLAUDE_SKILL_DIR}/../<skill>/...` in Claude Code):
+- `.claude/skills/raiderio/SKILL.md` — M+ scores, runs, rankings (Raider.IO API)
+- `.claude/skills/archon/SKILL.md` — Tier lists, meta builds, gear (Archon.gg)
+- `.claude/skills/murlok/SKILL.md` — Top player builds (Murlok.io)
+- `.claude/skills/sim/SKILL.md` — SimulationCraft sims (SimHammer Docker + Raidbots; `sortbek/simcraft`, port 8000)
+- `.claude/skills/warcraftlogs/SKILL.md` — Raid/M+ combat logs (WarcraftLogs API)
+
+`wow-check` directly orchestrates these 5 spokes. It does not run `/raid-review` itself: for a mechanic-by-mechanic raid log review with a WarcraftLogs report URL, route/redirect the user to the 6th sibling skill, `/raid-review` (see `references/routing.md`).
 
 Each spoke has its own scripts and references. Read the spoke's SKILL.md for invocation instructions before calling it.
 
@@ -34,7 +36,7 @@ Read `references/audit-template.md` for the output format.
 ### Pipeline
 
 **Step 1: Raider.IO (always first)**
-Query Raider.IO via `${CLAUDE_SKILL_DIR}/../raiderio/scripts/rio.sh` to get:
+Query Raider.IO via `.claude/skills/raiderio/scripts/rio.sh` to get:
 - Character identity: class, spec, item level, guild
 - M+ score, best runs, rankings
 - Score gap analysis (which dungeons to push)
@@ -43,8 +45,8 @@ This establishes the character's identity and current spec for all downstream lo
 
 **Step 2: Archon + Murlok (build check)**
 Using the spec detected in Step 1:
-- Fetch the meta build from Archon (tier ranking, talents, gear, enchants, gems)
-- Fetch top player builds from Murlok (what the top 50 are actually running)
+- Fetch the meta build from Archon (tier ranking, talents, gear, enchants, gems) via `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool
+- Fetch top player builds from Murlok (what the top 50 are actually running) via `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool
 - Compare the character's build against meta and flag divergences
 
 **Step 3: SimCraft (gear optimization)**
@@ -55,7 +57,7 @@ If SimHammer is running:
 If SimHammer is not available, skip with a note and startup instructions.
 
 **Step 4: WarcraftLogs (recent performance)**
-Query WarcraftLogs via `${CLAUDE_SKILL_DIR}/../warcraftlogs/scripts/wcl.sh` to get:
+Query WarcraftLogs via `.claude/skills/warcraftlogs/scripts/wcl.sh` to get:
 - Recent raid parses (zone rankings for current tier)
 - Median and best/worst percentiles
 - Performance trend

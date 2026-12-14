@@ -19,8 +19,8 @@ Ready-to-use GraphQL queries. Replace placeholders `$NAME`, `$SERVER`, `$REGION`
 ```
 
 **Common uses:**
-- Raid overview: `zoneID: 46, difficulty: 5, metric: dps` (Mythic VS / DR / MQD DPS)
-- M+ scores: `zoneID: 47, metric: playerscore` (Midnight M+ Season 1)
+- Raid overview: `zoneID: 53, difficulty: 5, metric: dps` (Mythic The Venomous Abyss DPS)
+- M+ scores: `zoneID: 55, metric: playerscore` (Midnight Mythic+ Season 2)
 - Healer rankings: `metric: hps, role: Healer`
 
 ---
@@ -40,7 +40,7 @@ Ready-to-use GraphQL queries. Replace placeholders `$NAME`, `$SERVER`, `$REGION`
 ```
 
 **Common uses:**
-- Boss parse: `encounterID: 3176, difficulty: 5, metric: dps` (Mythic Imperator Averzian DPS)
+- Boss parse: `encounterID: 3470, difficulty: 5, metric: dps` (Mythic Nek'zali the Soulcoiler DPS)
 - With spec filter: add `specName: "Retribution"`
 - Historical: add `timeframe: Historical`
 
@@ -297,6 +297,11 @@ Paginate by using `nextPageTimestamp` as the next `startTime`.
     limitPerHour
     pointsSpentThisHour
     pointsResetIn
+    currentRequest
+    databaseLimitPerHour
+    databasePointsSpentThisHour
+    userHasRemainingPoints
+    userPointsResetIn
   }
 }
 ```
@@ -365,3 +370,7 @@ Useful first step when analyzing a report — get the list of players and their 
 - **Player IDs**: get from `masterData.actors`, then use `sourceID`/`targetID` to filter tables/events
 - **Pagination**: events are paginated — use `nextPageTimestamp` as the next query's `startTime`
 - **M+ note**: for M+ dungeon rankings, use `metric: playerscore` with `zoneID` for the M+ season zone
+- **`metric:` MUST be unquoted**: `metric: dps`, `metric: hps`, `metric: playerscore` — never `"dps"` (GraphQL enum, not a string)
+- **`reportData.reports(...)`**: accepts both `guildID: Int` and `guildName` / `guildServerSlug` / `guildServerRegion`
+- **Pagination casing**: GraphQL paginators (`reports`, `attendance`, `recentReports`, `members`) use snake_case (`has_more_pages`, `current_page`, `last_page`, `per_page`); JSON-scalar `characterRankings` payloads use camelCase (`hasMorePages`)
+- **Fresh IDs**: when a season turns over, look up zones/encounters dynamically — `worldData { zones(expansion_id: 7) { id name } }`, `worldData { zone(id: $ID) { encounters { id name } } }` — instead of trusting copied IDs (canonical S2 tables: `schema.md`)

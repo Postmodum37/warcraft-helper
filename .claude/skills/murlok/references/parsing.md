@@ -1,55 +1,44 @@
 # Murlok.io Parsing Guide
 
-## WASM Rendering Limitation
+## Rendering (verified — fetch directly)
 
-**Last verified: 2026-03-23**
+**Last verified: 2026-12-14**
 
-Murlok.io uses WebAssembly (WASM) rendering for spec build pages. The initial HTML contains only a loading skeleton — no actual data.
+Plain HTTP (`curl -sL` / `WebFetch` or your agent's web fetch tool) to spec pages returns full pre-rendered HTML (~330 KB). Verified live on `https://murlok.io/mage/frost/m+`: the response contains the Midnight Season 2 guide headings, Top 50 players, Stat Priority, Optimal Secondary Stats, BiS Gear, Talents, Enchants, Gems, and Embellishments. The page still embeds a WASM hydration loader for interactive widgets, but the build data is present in the initial HTML — direct fetch is the primary extraction path.
 
-### What WebFetch Returns for Spec Pages
+### What a Fetch Returns for Spec Pages
 
-Fetching a spec build page like `https://murlok.io/mage/frost/m+` returns:
+- Site header and navigation
+- Midnight Season 2 guide sections with data: Top 50 players, Stat Priority / Optimal Secondary Stats, Talents, BiS Gear, Enchants, Gems, Embellishments
+- An embedded WASM hydration loader (interactive widgets only — not needed for the data above)
 
-- Site header and navigation (fully rendered)
-- Section headings/outline (Top Players, Stat Priority, Talents, BiS Gear, etc.)
-- A "Loading 0%" indicator with a WASM loader
-- **No actual data** — no talent builds, no gear lists, no stat priorities, no player names
+### What a Fetch Returns for Meta Pages
 
-The page requires a WASM runtime to hydrate content, which WebFetch does not support.
+**Meta ranking pages (`/meta/{role}/{mode}`) return actual data.** Fetching `https://murlok.io/meta/dps/m+` returns the full ranked list of all specs with their relative positioning.
 
-### What WebFetch Returns for Meta Pages
+## Extraction Strategy
 
-**Meta ranking pages (`/meta/{role}/{mode}`) DO return actual data.** Fetching `https://murlok.io/meta/dps/m+` successfully returns the full ranked list of all specs with their relative positioning. This data is rendered server-side or in static HTML, not behind WASM.
+### 1. Fetch the Spec Page Directly (primary path)
 
-## Workaround Strategy
-
-Since spec build pages cannot be scraped:
-
-### 1. Always Provide the Direct URL
-
-Construct the URL using patterns from `urls.md` and give it to the user so they can view the full interactive page in their browser.
+Fetch via `WebFetch` or `curl -sL`, then extract Top 50 players, stat priority, BiS gear, talents, enchants, gems, and embellishments from the returned HTML. Always also give the user the direct URL.
 
 ### 2. Fetch Meta Rankings When Relevant
 
-If the user asks about which specs are best, fetch the meta page — this data IS accessible:
+If the user asks about which specs are best, fetch the meta page:
 - `https://murlok.io/meta/dps/m+`
 - `https://murlok.io/meta/healer/m+`
 - `https://murlok.io/meta/tank/m+`
 
-### 3. Supplement with Archon Data
+### 3. Supplement with Archon Data (fallback only)
 
-For spec-specific build details (talents, gear, stats), supplement with data from Archon which is scrapable:
+Only if a fetch returns incomplete/skeleton content or fails, supplement with data from Archon:
 - Archon covers talent builds, stat priorities, and tier lists
 - Use the `/archon` skill if available, or fetch Archon pages directly
 - Note the data source difference to the user: Archon aggregates top parses, Murlok tracks top players by score
 
-### 4. Attempt WebFetch Anyway
-
-Always attempt to fetch the spec page first — Murlok may change their rendering approach in the future. If data comes through, use it. If you get a loading skeleton, fall back to the strategy above.
-
 ## When Murlok Adds Unique Value Over Archon
 
-Even though spec pages can't be scraped, Murlok offers data that Archon does not:
+Murlok offers data that Archon does not:
 
 - **Actual equipped gear** — real items worn by top players, not just what parses well
 - **Embellishment choices** — crafted embellishment usage from top players
@@ -58,8 +47,4 @@ Even though spec pages can't be scraped, Murlok offers data that Archon does not
 - **PvP builds** — Solo Shuffle, Arena, RBG builds (Archon focuses on PvE)
 - **Gem and enchant specifics** — exact choices from top-performing players
 
-For these data points, providing the Murlok URL is the best we can do until direct extraction is possible.
-
-## Future: Headless Browser Integration
-
-If a headless browser tool becomes available (e.g., Playwright MCP, browser automation), Murlok spec pages could be fully scraped by executing the WASM runtime. This would unlock direct extraction of all data listed above.
+For these data points, direct fetch of the pre-rendered HTML is the primary path (verified 2026-12-14); always also provide the Murlok URL. Interactive WASM widgets may still need a real browser, but the build data above does not.

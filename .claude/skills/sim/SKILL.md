@@ -10,8 +10,8 @@ You can run SimulationCraft simulations via a local SimHammer instance and fetch
 ## Setup Requirements
 
 ### SimHammer (for new sims)
-- Self-hosted SimC frontend running in Docker
-- Default URL: `http://localhost:8000` (configurable via `SIMHAMMER_URL` in `.env`)
+- Self-hosted SimC frontend running in Docker — repo [github.com/sortbek/simcraft](https://github.com/sortbek/simcraft), official Docker image `ghcr.io/sortbek/simcraft:latest`
+- Default URL: `http://localhost:8000` (port `8000`; configurable via `SIMHAMMER_URL` in `.claude/skills/sim/.env`). Desktop app uses `http://127.0.0.1:17384` (see `references/simhammer-api.md`)
 - No API keys needed -- all local
 - See `references/simhammer-api.md` for full API docs
 
@@ -29,11 +29,15 @@ You can run SimulationCraft simulations via a local SimHammer instance and fetch
 2. Save it to a temporary `.simc` file
 3. Run the appropriate sim via the wrapper script:
    ```bash
-   <skill-path>/scripts/sim.sh quick-sim /path/to/profile.simc
-   <skill-path>/scripts/sim.sh stat-weights /path/to/profile.simc
-   <skill-path>/scripts/sim.sh top-gear /path/to/profile.simc
-   <skill-path>/scripts/sim.sh droptimizer /path/to/profile.simc
+   .claude/skills/sim/scripts/sim.sh quick-sim /path/to/profile.simc
+   .claude/skills/sim/scripts/sim.sh stat-weights /path/to/profile.simc
+   .claude/skills/sim/scripts/sim.sh top-gear /path/to/profile.simc <items-json-or-file> [items-by-slot-json-or-file]
+   .claude/skills/sim/scripts/sim.sh droptimizer /path/to/profile.simc <drop-items-json-or-file>
+   .claude/skills/sim/scripts/sim.sh status <job-id>
+   .claude/skills/sim/scripts/sim.sh result <job-id>
+   .claude/skills/sim/scripts/sim.sh health
    ```
+   (`${CLAUDE_SKILL_DIR}/scripts/sim.sh` in Claude Code. `top-gear` requires a `selected_items` JSON object or file, plus optional `items_by_slot`; `droptimizer` requires a `drop_items` JSON array/object or file — see Sim Types below and `references/simhammer-api.md`.)
 4. The script handles health check, submission, polling, and result fetching
 5. Interpret and present the results
 
@@ -41,16 +45,16 @@ You can run SimulationCraft simulations via a local SimHammer instance and fetch
 
 When the user provides a Raidbots URL like `https://www.raidbots.com/simbot/report/ABC123`:
 1. Extract the report ID (`ABC123`)
-2. Fetch results: `<skill-path>/scripts/raidbots.sh report ABC123`
+2. Fetch results: `.claude/skills/sim/scripts/raidbots.sh report ABC123`
 3. Interpret and present the results
 
 ### Static game data (via Raidbots)
 
 For item lookups, instance data, talent trees:
 ```bash
-<skill-path>/scripts/raidbots.sh static item-names
-<skill-path>/scripts/raidbots.sh static instances
-<skill-path>/scripts/raidbots.sh static bonuses
+.claude/skills/sim/scripts/raidbots.sh static item-names
+.claude/skills/sim/scripts/raidbots.sh static instances
+.claude/skills/sim/scripts/raidbots.sh static bonuses
 ```
 
 ## Getting Character Input
@@ -89,10 +93,11 @@ Submit the profile as-is. Returns DPS estimate with error margin and ability bre
 Returns DPS plus a stat weight table. Useful for telling the user which stats to gem/enchant for.
 
 ### Top Gear
-Requires additional item data beyond the base profile. The SimHammer API accepts `selected_items` and `items_by_slot` to specify which slot alternatives to compare. Best for "I have these 3 trinkets, which 2 are best?"
+Requires additional item data beyond the base profile:
+`sim.sh top-gear <profile-file> <items-json-or-file> [items-by-slot-json-or-file]` — requires `selected_items` JSON object or file; optional `items_by_slot`. Best for "I have these 3 trinkets, which 2 are best?"
 
 ### Droptimizer
-Requires a list of potential drop items. Sims each against current gear and shows DPS delta. Best for "which boss drops are upgrades for me?"
+`sim.sh droptimizer <profile-file> <drop-items-json-or-file>` — requires `drop_items` JSON array/object or file (potential drop items to evaluate). Sims each against current gear and shows DPS delta. Best for "which boss drops are upgrades for me?"
 
 ## Presenting Results
 
@@ -129,7 +134,7 @@ When showing ability DPS, list the top 5-8 abilities by damage contribution. Thi
 | Simulation failed              | Show the simc error message -- usually a bad profile string   |
 | Simulation timed out           | Suggest reducing iterations or checking SimHammer resources    |
 | No SimC profile provided       | Ask user to install the addon and run `/simc` in-game         |
-| Raidbots 404                   | Report ID may be expired (reports last ~30 days)              |
+| Raidbots HTTP 403 (AccessDenied) | Report ID expired or nonexistent — Raidbots returns 403, not 404, for expired/missing report IDs (reports last ~30 days) |
 | Raidbots restricted            | Some report data may be subscriber-only                       |
 
 ## Reference Files

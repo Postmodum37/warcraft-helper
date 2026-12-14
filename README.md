@@ -51,11 +51,11 @@ Look up what top players are actually running from [Murlok.io](https://murlok.io
 - Gear, enchant, and gem choices
 - Stat distributions across top performers
 
-> **Note:** Murlok.io renders data client-side via WASM, so HTML scraping yields empty shells. This skill uses `WebFetch` to grab the initial HTML and then parses what structured data is available (hero talent tree names, nav structure). For full build details, it falls back to Archon or directs users to murlok.io.
+> **Note:** Verified 2026-12-14: plain HTTP (`curl -sL` / `WebFetch` or your agent's web fetch tool) to Murlok spec pages returns full pre-rendered HTML (~330 KB) with the Midnight Season 2 guide, Top 50 players, stat priority, BiS gear, talents, enchants, gems, and embellishments — so direct fetch is the primary path. The page still embeds a WASM hydration loader for interactive widgets. Murlok has no raid mode (M+ and PvP only); fall back to Archon only if a fetch returns incomplete/skeleton content.
 
 ### `/sim`
 
-Run SimulationCraft simulations via [SimHammer](https://github.com/simulationcraft/SimHammer) and fetch static data from [Raidbots](https://www.raidbots.com):
+Run SimulationCraft simulations via [SimHammer](https://github.com/sortbek/simcraft) and fetch static data from [Raidbots](https://www.raidbots.com):
 
 - DPS/HPS simulations from SimC input strings or addon exports
 - Stat weights and gear comparison
@@ -98,32 +98,32 @@ timed the way NSRT counts phases.
    claude
    ```
 
-The skills are auto-discovered from `.claude/skills/`.
+The skills are auto-discovered from `.claude/skills/` by Claude Code. They also work from other CLI coding agents (`omp`, `agy`, Codex, etc.): every command uses portable repo-relative paths (e.g. `.claude/skills/warcraftlogs/scripts/wcl.sh`) and CLI fetch fallbacks where a harness lacks Claude-Code-only tools.
 
 ### No setup needed
 
 The following skills work out of the box with no credentials:
 
 - **`/raiderio`** — Uses the public Raider.IO API (no key required)
-- **`/archon`** — Scrapes public Archon.gg pages via `WebFetch`
-- **`/murlok`** — Scrapes public Murlok.io pages via `WebFetch`
+- **`/archon`** — Scrapes public Archon.gg pages via `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool (plain fetches can hit a Cloudflare human-check — never bypass it; see the archon skill)
+- **`/murlok`** — Scrapes public Murlok.io pages via `WebFetch` or a CLI fetch such as `curl -sL` / your agent's web fetch tool
 - **`/wow-check`** — Orchestrates other skills (works with whatever skills are configured)
 
 ### `/sim` setup (optional)
 
-SimulationCraft simulations require a local [SimHammer](https://github.com/simulationcraft/SimHammer) instance:
+SimulationCraft simulations require a local [SimHammer](https://github.com/sortbek/simcraft) instance:
 
 1. Install Docker.
 
 2. Pull and run SimHammer:
    ```
-   docker pull ghcr.io/simulationcraft/simhammer:latest
-   docker run -d -p 8080:8080 ghcr.io/simulationcraft/simhammer:latest
+   docker pull ghcr.io/sortbek/simcraft:latest
+   docker run -d -p 8000:8000 ghcr.io/sortbek/simcraft:latest
    ```
 
 3. Create `.claude/skills/sim/.env`:
    ```
-   SIMHAMMER_URL=http://localhost:8080
+   SIMHAMMER_URL=http://localhost:8000
    ```
 
 The Raidbots static data features (talent data, trinket lists) work without SimHammer.
@@ -148,7 +148,7 @@ The Raidbots static data features (talent data, trinket lists) work without SimH
 
 ## Requirements
 
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI (or another CLI coding agent such as `omp`, `agy`, or Codex)
 - WarcraftLogs API v2 credentials (for `/warcraftlogs` and `/raid-review`)
-- `curl` and `jq` (used by query scripts)
+- `curl` and `python3` (used by query scripts)
 - Docker (optional, for `/sim` SimHammer simulations)

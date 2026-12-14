@@ -31,7 +31,7 @@ Fetch a character's Mythic+ scores, run history, gear, guild, and raid progressi
 | `previous_mythic_plus_ranks` | Rankings from previous season |
 | `gear` | Equipped gear with item level |
 | `guild` | Guild name and realm |
-| `raid_progression` | Raid progression summary (e.g. `9/9 H`) |
+| `raid_progression` | Raid progression summary (e.g. `5/10 H` for The Venomous Abyss) |
 
 Multiple fields are comma-separated (no spaces).
 
@@ -59,22 +59,22 @@ Fetch guild information, roster, and raid progression.
 |-----------|----------|-------------|
 | `region`  | Yes      | `us`, `eu`, `kr`, `tw`, `cn` |
 | `realm`   | Yes      | Realm slug |
-| `name`    | Yes      | Guild name (URL-encoded if spaces, e.g. `Blood+Legion` or `Blood%20Legion`) |
+| `name`    | Yes      | Guild name — `rio.sh` URL-encodes automatically; pass naturally, e.g. `name="Blood Legion"` or `name=Yézo` (no manual `+`/`%20`) |
 | `fields`  | No       | Comma-separated: `members`, `raid_rankings`, `raid_progression` |
 
 **Example:**
 
 ```bash
 rio.sh guilds/profile \
-  region=us realm=illidan name=Blood+Legion \
+  region=us realm=illidan name="Blood Legion" \
   fields=members,raid_progression,raid_rankings
 ```
 
 **Notes:**
 - `members` returns the full roster with each member's M+ score and class.
 - `raid_rankings` returns the guild's raid ranking per difficulty.
-- `raid_progression` returns boss kill counts per difficulty (e.g. `9/9 H`).
-- Guild names with spaces: use `+` or `%20` in the name parameter.
+- `raid_progression` returns boss kill counts per difficulty (e.g. `5/10 H`, `10/10 M`).
+- Guild names with spaces or accents: pass them naturally (`name="Blood Legion"`, `name=Yézo`) — `rio.sh` percent-encodes query parameters automatically.
 
 ---
 
@@ -84,9 +84,9 @@ Browse M+ leaderboard runs with filters.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `season`  | Yes      | Season slug (e.g. `season-mn-1`) |
+| `season`  | Yes      | Season slug (e.g. `season-mn-2`) |
 | `region`  | Yes      | `us`, `eu`, `kr`, `tw`, `cn`, or `world` |
-| `dungeon` | Yes      | Dungeon slug (e.g. `algethar-academy`) or `all` |
+| `dungeon` | Yes      | Dungeon slug (e.g. `ruby-life-pools`, `kings-rest`) or `all` |
 | `affixes` | Yes      | Affix slug (e.g. `fortified-tyrannical`) or `all` |
 | `page`    | Yes      | 0-indexed page number |
 
@@ -94,12 +94,12 @@ Browse M+ leaderboard runs with filters.
 
 ```bash
 rio.sh mythic-plus/runs \
-  season=season-mn-1 region=us dungeon=all affixes=all page=0
+  season=season-mn-2 region=us dungeon=all affixes=all page=0
 ```
 
 ```bash
 rio.sh mythic-plus/runs \
-  season=season-mn-1 region=world dungeon=skyreach affixes=all page=0
+  season=season-mn-2 region=world dungeon=ruby-life-pools affixes=all page=0
 ```
 
 **Notes:**
@@ -162,19 +162,20 @@ Get score percentile cutoffs and achievement thresholds for a season.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `season`  | Yes      | Season slug (e.g. `season-mn-1`) |
+| `season`  | Yes      | Season slug (e.g. `season-mn-2`) |
 | `region`  | Yes      | `us`, `eu`, `kr`, `tw`, `cn` |
 
 **Example:**
 
 ```bash
-rio.sh mythic-plus/season-cutoffs season=season-mn-1 region=us
+rio.sh mythic-plus/season-cutoffs season=season-mn-2 region=us
 ```
 
 **Notes:**
 - Returns percentile cutoffs: `p999` (top 0.1%), `p990` (top 1%), `p900` (top 10%), `p750` (top 25%), `p600` (top 40%).
 - Each percentile has `quantileMinValue` (the score threshold), `quantilePopulationCount`, and `totalPopulationCount`.
 - Also returns achievement score thresholds with population counts:
+  - `keystoneMyth` (3600 score — added in live MN2 cutoffs, above `keystoneLegend`)
   - `keystoneLegend` (3000 score)
   - `keystoneHero` (2500)
   - `keystoneMaster` (2000)
@@ -191,12 +192,12 @@ Get the score-to-color mapping for a season.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `season`  | Yes      | Season slug (e.g. `season-mn-1`) |
+| `season`  | Yes      | Season slug (e.g. `season-mn-2`) |
 
 **Example:**
 
 ```bash
-rio.sh mythic-plus/score-tiers season=season-mn-1
+rio.sh mythic-plus/score-tiers season=season-mn-2
 ```
 
 **Notes:**
@@ -221,7 +222,7 @@ Get guild raid rankings (progression-based leaderboard).
 
 | Parameter    | Required | Description |
 |--------------|----------|-------------|
-| `raid`       | Yes      | Raid slug (e.g. `vsldr-mqd`) |
+| `raid`       | Yes      | Raid slug (e.g. `the-venomous-abyss`) |
 | `difficulty` | Yes      | `normal`, `heroic`, or `mythic` |
 | `region`     | Yes      | `us`, `eu`, `kr`, `tw`, `cn`, or `world` |
 | `realm`      | No       | Realm slug (filter to a specific server) |
@@ -231,12 +232,12 @@ Get guild raid rankings (progression-based leaderboard).
 
 ```bash
 rio.sh raiding/raid-rankings \
-  raid=vsldr-mqd difficulty=mythic region=world page=0
+  raid=the-venomous-abyss difficulty=mythic region=world page=0
 ```
 
 ```bash
 rio.sh raiding/raid-rankings \
-  raid=vsldr-mqd difficulty=heroic region=us realm=illidan page=0
+  raid=the-venomous-abyss difficulty=heroic region=us realm=illidan page=0
 ```
 
 **Notes:**

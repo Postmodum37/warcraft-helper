@@ -69,8 +69,14 @@ For `zoneRankings` on M+ zones, also available:
 ### KillType (for report fights/events/tables)
 `All`, `Encounters`, `Kills`, `Trash`, `Wipes`
 
-### TableDataType / EventDataType / GraphDataType
-`Summary`, `DamageDone`, `DamageTaken`, `Healing`, `Casts`, `Buffs`, `Debuffs`, `Deaths`, `Interrupts`, `Dispels`, `Resources`, `Summons`, `Threat`, `Survivability`
+### TableDataType / GraphDataType
+`Summary`, `Buffs`, `Casts`, `DamageDone`, `DamageTaken`, `Deaths`, `Debuffs`, `Dispels`, `Healing`, `Interrupts`, `Resources`, `Summons`, `Survivability`, `Threat`
+
+### EventDataType
+`All`, `Buffs`, `Casts`, `CombatantInfo`, `DamageDone`, `DamageTaken`, `Deaths`, `Debuffs`, `Dispels`, `Healing`, `Interrupts`, `Resources`, `Summons`, `Threat` — note `EventDataType` includes `All` and `CombatantInfo`, and does NOT have `Summary` or `Survivability`.
+
+### Metric arguments
+`metric:` arguments MUST be unquoted GraphQL enums (e.g. `metric: dps`, `metric: hps`, `metric: playerscore` — NOT `"dps"`).
 
 ### ViewType (for tables/graphs)
 `Default`, `Ability`, `Source`, `Target`
@@ -82,30 +88,38 @@ For `zoneRankings` on M+ zones, also available:
 
 ## Current Zone & Encounter IDs (Midnight — Expansion 7)
 
-### VS / DR / MQD (Zone 46) — Current Raid
+Canonical S2 tables live here (verified live 2026-12-14). When a new season/tier lands, re-derive dynamically: `worldData { zones(expansion_id: 7) { id name } }` and `worldData { zone(id: $ID) { encounters { id name } } }` — never trust a stale copied table.
+
+### The Venomous Abyss (Zone 53) — Current Raid (S2)
+Difficulties: `3` Normal, `4` Heroic, `5` Mythic.
 | ID | Boss |
 |----|------|
-| 3176 | Imperator Averzian |
-| 3177 | Vorasius |
-| 3178 | Vaelgor & Ezzorak |
-| 3179 | Fallen-King Salhadaar |
-| 3180 | Lightblinded Vanguard |
-| 3181 | Crown of the Cosmos |
-| 3306 | Chimaerus the Undreamt God |
-| 3182 | Belo'ren, Child of Al'ar |
-| 3183 | Midnight Falls |
+| 3470 | Nek'zali the Soulcoiler |
+| 3445 | Entombed Sentinels |
+| 3455 | Vashnik the Malignant |
+| 3497 | The Lost Explorers |
+| 3420 | Sszorak |
+| 3421 | The Twin Fangs |
+| 3429 | The Coiled Altar |
+| 3492 | Ula'tek |
+| 3379 | Nymrissa Wavecaller |
+| 3513 | Kith'ix |
 
-### Mythic+ Season 1 (Zone 47) — Current M+ Season
+### Mythic+ Season 2 (Zone 55) — Current M+ Season (S2)
 | ID | Dungeon |
 |----|---------|
-| 112526 | Algeth'ar Academy |
-| 12811 | Magister's Terrace |
-| 12874 | Maisara Caverns |
-| 12915 | Nexus-Point Xenas |
-| 10658 | Pit of Saron |
-| 361753 | Seat of the Triumvirate |
-| 61209 | Skyreach |
-| 12805 | Windrunner Spire |
+| 12993 | Altar of Fangs |
+| 12825 | Den of Nalorakk |
+| 61762 | Kings' Rest |
+| 12813 | Murder Row |
+| 112521 | Ruby Life Pools |
+| 61877 | Temple of Sethraliss |
+| 12859 | The Blinding Vale |
+| 12923 | Voidscar Arena |
+
+### Previous Midnight tiers (historical reference only)
+- VS / DR / MQD (Zone 46) — Midnight Season 1 raid.
+- Mythic+ Season 1 (Zone 47) — Midnight Season 1 dungeon season. Historical fixes: MN1 `blizzard_season_id: 17`; Algeth'ar Academy timer 31m 00s (`1860s`); Seat of the Triumvirate timer 34m 00s (`2040s`).
 
 ## Previous Expansion Zones (The War Within — Expansion 6)
 
@@ -190,7 +204,7 @@ Key fields:
   - Each rank: `number` (position), `percentile`, `color`
 
 ### reports (via reportData)
-`reportData { reports(guildName, guildServerSlug, guildServerRegion, zoneID, startTime, endTime, limit, page) }`
+`reportData.reports(...)` accepts both `guildID: Int` AND `guildName` / `guildServerSlug` / `guildServerRegion`: `reportData { reports(guildName, guildServerSlug, guildServerRegion, zoneID, startTime, endTime, limit, page) }` or the same with `guildID` instead of the name/slug/region triple.
 
 ---
 
@@ -208,7 +222,7 @@ Key fields:
 
 ## Pagination
 
-Paginated types use `limit` and `page` params. Response includes:
+Paginated types use `limit` and `page` params. Casing differs by surface: GraphQL paginators (`reports`, `attendance`, `recentReports`, `members`) use snake_case (`has_more_pages`, `current_page`, `last_page`, `per_page`), whereas JSON-scalar `characterRankings` payloads use camelCase (`hasMorePages`). Response includes:
 ```json
 {
   "data": [...],
@@ -225,8 +239,11 @@ Paginated types use `limit` and `page` params. Response includes:
 ## Rate Limit
 
 ```graphql
-{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }
+{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn currentRequest databaseLimitPerHour databasePointsSpentThisHour userHasRemainingPoints userPointsResetIn } }
 ```
+`RateLimitData` fields: `limitPerHour`, `pointsSpentThisHour`, `pointsResetIn`, `currentRequest`, `databaseLimitPerHour`, `databasePointsSpentThisHour`, `userHasRemainingPoints`, `userPointsResetIn`.
+
+Script note: `wcl.sh` exits non-zero on HTTP 200 GraphQL `errors[]`, stores OAuth tokens in `${XDG_STATE_HOME:-$HOME/.local/state}/warcraft-helper` (keyed by client ID hash), and handles `.env` cleanly.
 - 3600 points/hour
 - Different queries cost different points
 - `encounterRankings` and `zoneRankings` are relatively expensive
