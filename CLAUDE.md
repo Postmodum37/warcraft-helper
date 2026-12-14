@@ -60,6 +60,7 @@ archon-nsrt/            # Userscript, not a skill: Archon top log → NSRT remin
   tailor/               # Node: top logs + one guild's pulls → per-boss cooldown plan as NSRT notes (collect.js, then report.js)
   test/                 # node --test 'test/*.test.js' (run from archon-nsrt/)
   README.md             # Install, use, how each phase rule was checked
+test/                   # node --test 'test/*.test.mjs' (offline shell script tests)
 ```
 
 ## Conventions

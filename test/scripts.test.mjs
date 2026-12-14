@@ -279,6 +279,19 @@ test('sim: top-gear succeeds with inline selected_items + items_by_slot arg', as
   assert.ok(!('sim_type' in post.body));
 });
 
+test('sim: top-gear allows items_by_slot: null per SimHammer API', async (t) => {
+  const { mock, dir, env } = await simEnv(t);
+  const r = await run(SIM, [
+    'top-gear', writeProfile(dir),
+    '{"selected_items":{"trinket1":[0,1]},"items_by_slot":null}',
+  ], env);
+  assert.equal(r.code, 0, r.stderr);
+  const post = mock.requests.find((x) => x.method === 'POST');
+  assert.equal(post.url, '/api/top-gear/sim');
+  assert.deepEqual(post.body.selected_items, { trinket1: [0, 1] });
+  assert.equal(post.body.items_by_slot, null);
+});
+
 test('sim: droptimizer without drop items fails with usage and zero HTTP calls', async (t) => {
   const { mock, dir, env } = await simEnv(t);
   const r = await run(SIM, ['droptimizer', writeProfile(dir)], env);

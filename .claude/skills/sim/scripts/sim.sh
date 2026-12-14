@@ -267,8 +267,8 @@ def validate_selected(value, what="selected_items"):
     return value
 
 def validate_items_by_slot(value):
-    if not isinstance(value, dict):
-        fail("items_by_slot must be an object mapping slot -> [items]")
+    if value is not None and not isinstance(value, dict):
+        fail("items_by_slot must be an object mapping slot -> [items] or null")
     return value
 
 def validate_drop_items(value):

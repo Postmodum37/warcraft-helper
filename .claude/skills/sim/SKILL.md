@@ -31,8 +31,8 @@ You can run SimulationCraft simulations via a local SimHammer instance and fetch
    ```bash
    .claude/skills/sim/scripts/sim.sh quick-sim /path/to/profile.simc
    .claude/skills/sim/scripts/sim.sh stat-weights /path/to/profile.simc
-   .claude/skills/sim/scripts/sim.sh top-gear /path/to/profile.simc '<selected_items JSON or @file>'
-   .claude/skills/sim/scripts/sim.sh droptimizer /path/to/profile.simc '<drop_items JSON or @file>'
+   .claude/skills/sim/scripts/sim.sh top-gear /path/to/profile.simc <items-json-or-file> [items-by-slot-json-or-file]
+   .claude/skills/sim/scripts/sim.sh droptimizer /path/to/profile.simc <drop-items-json-or-file>
    .claude/skills/sim/scripts/sim.sh status <job-id>
    .claude/skills/sim/scripts/sim.sh result <job-id>
    .claude/skills/sim/scripts/sim.sh health

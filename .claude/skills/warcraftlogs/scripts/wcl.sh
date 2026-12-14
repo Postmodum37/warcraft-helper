@@ -110,7 +110,7 @@ token_cache_file() {
 }
 
 init_token_cache() {
-  mkdir -p "$STATE_DIR"
+  (umask 077 && mkdir -p "$STATE_DIR")
   chmod 700 "$STATE_DIR"
   CACHE_FILE=$(token_cache_file)
 }
@@ -317,7 +317,7 @@ print(json.dumps({'query': q, 'variables': v}))
     code="$RESP_CODE"
   fi
 
-  if [[ -z "$code" ]]; then
+  if [[ ! "$code" =~ ^[0-9]+$ ]]; then
     echo "Error: API request failed" >&2
     return 1
   fi

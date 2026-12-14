@@ -91,6 +91,15 @@ test('retries once on HTTP 401 with a fresh token and fails cleanly if 401 persi
   });
   assert.equal(state2.tokenCalls, 2); // initial mint + exactly one retry, no loop
   assert.equal(state2.apiCalls.length, 2);
+
+  // Concurrent 401s on the same stale token only refresh once.
+  const state3 = harness((req) =>
+    req.headers.Authorization === 'Bearer tok-1'
+      ? ok({ errors: [{ message: 'unauthorized' }] }, 401)
+      : ok({ data: { v: 22 } }));
+  const res3 = await Promise.all([wcl.query('q', { a: 1 }), wcl.query('q', { a: 2 })]);
+  assert.deepEqual(res3, [{ v: 22 }, { v: 22 }]);
+  assert.equal(state3.tokenCalls, 2);
 });
 
 test('retries transient fetch rejections with backoff, then rethrows after exhausting attempts', async () => {

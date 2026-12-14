@@ -85,7 +85,8 @@ let token;
 let tokenExpiresAt = 0;
 let tokenPromise = null;
 
-function clearToken() {
+function clearToken(failedToken) {
+  if (failedToken !== undefined && token !== failedToken) return;
   token = undefined;
   tokenExpiresAt = 0;
 }
@@ -177,7 +178,8 @@ async function query(graphql, variables, { cache = false } = {}) {
     }
     if (res.status === 401 && !retried401) {
       retried401 = true;
-      clearToken();
+      clearToken(currentToken);
+      attempt--;
       continue;
     }
     if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
