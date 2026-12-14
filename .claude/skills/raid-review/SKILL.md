@@ -33,7 +33,16 @@ Run query template #14 (rate limit check) via `.claude/skills/warcraftlogs/scrip
 .claude/skills/warcraftlogs/scripts/wcl.sh '{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn currentRequest databaseLimitPerHour databasePointsSpentThisHour userHasRemainingPoints userPointsResetIn } }'
 ```
 
-Estimate the query budget for this report: 1 rate limit check + 1 overview + N combined death/damage queries + K rankings queries (kills only). For a 15-fight report with 8 kills, that's ~25 queries. Compare this estimate against remaining API points. If insufficient, warn the user and suggest waiting or prioritizing wipe fights only.
+Estimate the query budget for this report from measured live API point costs, not raw query counts:
+
+- ~1 pt per table subquery
+- ~0.25 pt per plain events subquery
+- ~20–30 pts for 6 pulls of `Deaths` events + narrow-window (`<=30s`) `includeResources: true` lethal sequences
+- Example real budget: a full 36-pull progression audit + 6 detailed event-level timelines costs ~98 pts out of 3,600/hr (~2.7% of the hourly quota)
+
+Compare this estimate against remaining API points (`limitPerHour` / `pointsSpentThisHour`). If insufficient, warn the user and suggest waiting or prioritizing wipe fights only.
+
+**Batching:** Use GraphQL alias batching — batch per-fight tables/events into fewer HTTP requests (see Step 4). Do NOT batch a multi-fight aggregate `Deaths` table for full-night death totals: it silently caps around `~200` entries and truncates. Use per-fight alias batching (template #6) for complete death accounting (see Step 4a).
 
 ### Step 3: Report Overview
 
@@ -49,11 +58,17 @@ Run a combined query for report overview + master data (saves API points):
       zone { name }
       guild { name }
       masterData(translate: true) {
-        actors(type: "Player") {
+        players: actors(type: "Player") {
           id
           name
           subType
           server
+        }
+        npcs: actors(type: "NPC") {
+          id
+          gameID
+          name
+          subType
         }
       }
       fights(killType: Encounters) {
@@ -65,6 +80,8 @@ Run a combined query for report overview + master data (saves API points):
         endTime
         difficulty
         size
+        bossPercentage
+        fightPercentage
       }
     }
   }
@@ -75,7 +92,9 @@ Execute via: `.claude/skills/warcraftlogs/scripts/wcl.sh '<query>'`
 
 From the response, build:
 - **Player roster:** name, spec (subType), ID mapping
+- **Boss/NPC map:** `id` → boss/add name (`npcs: actors(type: "NPC")`), so boss/add `killerID` / `sourceID` / `sourceInstance` map cleanly during event attribution
 - **Fight list:** boss name, kill/wipe, duration, difficulty, fight ID
+- **Per-pull HP% progression:** `bossPercentage` is boss HP **remaining** at wipe (e.g., `65.38` = 65.38% remaining) — the cheapest way to chart per-pull HP% progression; `fightPercentage` is pull progress through the fight
 - **Session summary:** total duration, kill count, wipe count, progression status
 
 Handle errors:
@@ -88,7 +107,7 @@ For each boss encounter (prioritize wipes first, then messy kills, then clean ki
 
 **Multiple kills of the same boss:** A report may contain re-kills (e.g., Normal then Heroic, or re-clears). Analyze each fight separately — they may be different difficulties. Group them in the boss summary output (e.g., "Nek'zali the Soulcoiler (Normal) — Kill (4:23)" and "Nek'zali the Soulcoiler (Heroic) — 3 wipes").
 
-**4a. Deaths query** — query template #6:
+**4a. Deaths query** — query template #6 (per-fight; see truncation warning below):
 ```graphql
 {
   reportData {
@@ -98,6 +117,11 @@ For each boss encounter (prioritize wipes first, then messy kills, then clean ki
   }
 }
 ```
+
+Deaths-table caveats:
+
+- **Multi-fight aggregate truncation:** an aggregate `table(dataType: Deaths)` across many fights silently caps at `~200` entries (e.g., returning only Fights 1–11 of a 36-pull report) and produces huge payloads. Do NOT rely on it for full-night death totals — use per-fight GraphQL alias batching (template #6) for complete death accounting.
+- **`damage.abilities[0]` is not the killing blow:** the Deaths table's `damage.abilities[0]` is the largest **window** damage, NOT the guaranteed killing blow. Before attributing a killing blow, confirm it via `Deaths` **events** (`killingAbilityGameID`, `killerID`, `sourceInstance`, millisecond `timestamp`) — see 4d.
 
 **4b. Damage taken query** — query template #5 with DamageTaken:
 ```graphql
@@ -133,6 +157,35 @@ For each boss encounter (prioritize wipes first, then messy kills, then clean ki
 }
 ```
 
+**4d. Event-Window Forensics — Lethal Sequences** — query template #17. Promote targeted event-level forensics for key wipes, disputed/ambiguous deaths, and repeated early deaths (not for every death):
+
+- Confirm exact `killingAbilityGameID`, `killerID`, `sourceInstance`, and ms `timestamp` via `events(dataType: Deaths)`.
+- Pull unfiltered narrow-window (`<=30s`) `DamageTaken` with `includeResources: true` — paginate with `nextPageTimestamp`, filter client-side by `targetID` — plus target-filtered `Healing` (`includeResources: true`) and source-filtered player `Casts`.
+
+```graphql
+{
+  reportData {
+    report(code: "$CODE") {
+      deaths: events(dataType: Deaths, fightIDs: [$FIGHT_ID], startTime: $START, endTime: $END, limit: 500) {
+        data
+        nextPageTimestamp
+      }
+      damageTaken: events(dataType: DamageTaken, fightIDs: [$FIGHT_ID], startTime: $START, endTime: $END, limit: 500, includeResources: true) {
+        data
+        nextPageTimestamp
+      }
+    }
+  }
+}
+```
+
+- **WCL v2 filter gotcha (explicit):** NEVER use a `targetID` filter on `DamageTaken` / `Debuffs` / `Buffs` events — it returns self-only or empty results. NEVER use a `sourceID` filter on NPC actor IDs — it returns 0. Target-filtered `Healing` and source-filtered player `Casts` do work. Workaround for `DamageTaken`: unfiltered `<=30s` window + `nextPageTimestamp` pagination + client-side filtering by `targetID`.
+- `includeResources: true` on events (template #9) adds `hitPoints`, `maxHitPoints`, `x`, `y`, `facing`, `absorb`, `classResources`, `buffs`, `sourceInstance` — HP trajectory, healing received, defensives active at the hit, and movement all come from here.
+
+**4e. Dispels Census (optional, when mechanics involve dispels)** — query template #18. Read the nested `data.entries[0].entries[]` shape in `references/analysis-guide.md` ("Reading Dispels Data") for per-debuff `details[]` / `missedCasts[]` aggregation.
+
+**Attribution discipline:** Apply the **Proven vs. Unprovable from WCL Logs** checklist in `references/analysis-guide.md` before writing a death attribution. Reports must never overclaim positioning intent or cooldown availability outside sampled windows — label those as hypotheses, not fact (see Step 4d and the analysis guide).
+
 For each fight, apply the analysis framework from `references/analysis-guide.md`:
 - Identify deaths and their causes
 - Find avoidable damage outliers (>2x raid average for an ability)
@@ -142,7 +195,9 @@ For each fight, apply the analysis framework from `references/analysis-guide.md`
 
 **API budget management:**
 - If the report has >10 encounter fights, prioritize: all wipes first, then kills with deaths, skip clean one-shot kills
-- Combine deaths + damage taken in a single query per fight using aliases
+- Combine deaths + damage taken in a single query per fight using aliases; batch per-fight tables/events into fewer HTTP requests
+- NEVER rely on a multi-fight aggregate `Deaths` table for full-night totals — it silently caps at `~200` entries; use per-fight alias batching (template #6)
+- Measured costs: ~1 pt per table subquery, ~0.25 pt per plain events subquery, ~20–30 pts for 6 pulls of `Deaths` events + narrow-window (`<=30s`) `includeResources: true` lethal sequences; a full 36-pull progression audit + 6 detailed event-level timelines costs ~98 pts out of 3,600/hr (~2.7%)
 - Rankings only for kills (wipes don't generate rankings)
 
 ### Step 5: Build Player Profiles
@@ -200,8 +255,9 @@ What would you like to dig into?
 ### Step 8: Output — Interactive Drill-Down (on request)
 
 **Boss breakdown** (when user asks about a specific boss):
-- Per-pull timeline if multiple wipes
+- Per-pull timeline if multiple wipes, including per-pull `bossPercentage` progression (boss HP remaining at each wipe)
 - Deaths per pull with causes
+- Optional lethal-sequence event timelines (template #17) for key wipes: HP trajectory, healing received, defensives active, `x`/`y` movement over the `<=30s` window
 - Wipe cascade analysis
 - Damage taken outliers for that fight
 - Relevant resources

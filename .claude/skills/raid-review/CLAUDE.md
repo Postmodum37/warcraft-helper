@@ -13,7 +13,7 @@ The main skill is defined in `SKILL.md`. It orchestrates:
 
 - **warcraftlogs skill** — sibling skill at `.claude/skills/warcraftlogs/` (or `${CLAUDE_SKILL_DIR}/../warcraftlogs/` in Claude Code)
   - `scripts/wcl.sh` — API query execution (OAuth + GraphQL)
-  - `references/queries.md` — query templates (#4, #5, #6, #7, #14, #16)
+  - `references/queries.md` — query templates (#4, #5, #6, #7, #9, #14, #16, #17, #18); #17 is event-window forensics (narrow `<=30s`, `includeResources: true` lethal sequences)
   - `references/schema.md` — full GraphQL schema
 - **WCL credentials** — `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` in env vars or `.claude/skills/warcraftlogs/.env`
 
